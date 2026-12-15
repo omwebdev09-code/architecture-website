@@ -202,3 +202,14 @@ In `.agents/skills/`: `apple-design` (springs, reduced motion, type), `choreogra
 - No ScrollTrigger and no second frame driver: it subscribes with `Scroll.onFrame`, reads `Scroll.scroll` (already `Math.round(lenis.scroll)`), and writes `--work-x` on `#work-track` only when the rounded px changes. Distance `d = track.offsetWidth - pin.clientWidth` is measured in a ResizeObserver (work, pin, track), written as `--work-distance` on `#work`. Pin start = `work.bottom - pin.clientHeight - d` (the pin is the last in-flow child before the `::after` runway).
 - Active panel = panel centre nearest the pin centre (desktop) or IntersectionObserver at 60% (native row). Sets `.project.is-active` and `aria-current="true"` on the matching `[data-project-link]`.
 - Index links: desktop `lenis.scrollTo(y)` centring the panel, then focus the article; native row scrolls the page to the row and the row sideways. Keyboard focus inside an off-screen panel scrolls it into view (desktop). A `#project` hash on load is honoured on desktop.
+
+## 12. Next phase: Blender-rendered frames (decided 2026-12-15, not started)
+
+The user wants the sun study to look photographic and chose to build the scenes in Blender together with Claude in a later session. Full plan and rationale: WORKLOG.md Entry 5.
+
+Summary for a future chat:
+- Blender and ffmpeg are not installed yet. Ask before any download or install.
+- Build Skerrie House as bpy scripts (suggest a `blender/` folder), match the three.js model's dimensions, use the same solar formula and camera story as the p table.
+- Render 150 to 300 frames to WebP in `frames/` (needs user approval, since the site is otherwise three root files), scrubbed on a canvas by the same Lenis scroll plus spring.
+- Keep the existing three.js scene as fallback, keep reduced-motion stills and pose buttons, keep the readout in sync with the real sun maths.
+- No photographs (user decision). No AI video route unless the user changes their mind; a Higgsfield prompt pack exists in the chat history only.

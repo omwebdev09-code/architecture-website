@@ -2,6 +2,32 @@
 
 Latest entry first. Every agent appends an entry when it finishes: who, what changed, why, decisions made and rejected, test status.
 
+## Entry 5: Decision, move toward Blender-rendered frames (Claude, orchestrator), 2026-12-15
+
+**Context**
+The user asked how to turn the live three.js card model into something photographic. Options discussed: (1) richer live three.js materials, (2) pre-rendered frame sequence, (3) glTF model plus HDRI. AI video (Higgsfield or free alternatives) was considered and a prompt pack was written, but the user then chose to build the scenes in Blender instead, together with Claude, in a later session. No Blender work has started.
+
+**Plan for the Blender session**
+1. Install Blender (free, blender.org). Neither Blender nor ffmpeg is currently installed on this machine (checked 2026-12-15). Ask the user before any download or install, naming file, source and size. ffmpeg is only needed for a video route; Blender can write image frames directly.
+2. Test render to confirm Blender runs from the command line on this machine.
+3. Write the scene as Blender Python (bpy) scripts kept in the project (suggest `blender/`): Skerrie House (gabled rough-stone bar plus zinc lean-to, deep-set windows, larger south-gable window), stepped grass terraces, drystone wall, ground and sky. Match the dimensions of the three.js model (16 x 6 m bar, 600 mm walls, 5.6 m ridge). Use free PBR textures only with the user's OK per download (for example CC0 sources).
+4. Sun from the same solar formula as the site (lat 55.95 deg, declination -23.44 deg, 08:42 to 15:40, readout values must agree). Camera path follows the p table in claude.md: dawn wide aerial, orbit about 35 deg, push-in to eye level with the section cut, dusk pull-back with warm windows.
+5. Render a small test sequence, then the full set (about 150 to 300 frames), convert to WebP with desktop and smaller mobile sets in `frames/`.
+6. Wire into the site: canvas draws the frame for scroll position using the same Lenis scroll and spring. Keep the existing three.js scene as the fallback if frames fail, and keep the reduced-motion stills and pose buttons. The user must approve adding the `frames/` folder (it goes beyond the three root files).
+7. Haiku tests, Opus reviews, log everything here.
+
+**Decisions and open points**
+- The Higgsfield CLI v1.2.2 is installed globally, but sign-in timed out and the companion skills were not installed. It is no longer on the critical path.
+- Keeping the live section cut is easy in Blender (a boolean or cutaway render).
+- Scripted modelling will look clean and architectural, not weathered. Texture realism depends on PBR textures.
+- Rendering time depends on the user's GPU.
+- Photos remain out of scope: the user chose no photographs.
+
+**Test status**
+Not applicable, planning only. Haiku 5.5's Playwright run of the current build was still in progress when this was written.
+
+---
+
 ## Entry 4: Phase 3b WorkTrack and cool palette (Sonnet 5.5), 2026-12-15
 
 **What changed**
