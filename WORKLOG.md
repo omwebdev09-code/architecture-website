@@ -2,6 +2,14 @@
 
 Latest entry first. Every agent appends an entry when it finishes: who, what changed, why, decisions made and rejected, test status.
 
+## Entry 17: Phone layout for the sequence (Claude Sonnet 5.5), 2026-12-15
+
+The user found the phone animation weak. On portrait screens (`script.js`, `style.css`): the picture is 78svh (68svh when the screen is under 44rem tall) with a fade into the ground and the text over its lower part; the crop pans from the centre to the loom between progress 0.56 and 0.82 (`CONFIG.sets.mobile.pan`). Narrow or portrait screens pin for 350svh instead of 500svh. On touch devices Lenis runs `syncTouch` (still the only smoother). Added one test for this.
+
+Rejected: a full 100svh picture (the text would cover the loom). Open: a vertical video would be sharper than the 720p crop; not tried on a real phone.
+
+---
+
 ## Entry 16: Frame timing checked in a visible browser (Claude Sonnet 5.5), 2026-12-15
 
 No site files changed. On the user's laptop, Browser pane visible, 826×734: median 16.7 ms, p95 17.2 ms, max 17.5 ms, no frame over 20 ms (6 s down, 4 s up, 1.2 s full pass). Start, end and Work looked right at 1280×720. Cold-network loading and real phones are still untested.

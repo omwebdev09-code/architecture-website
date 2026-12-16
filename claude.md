@@ -63,7 +63,7 @@ Libraries from pinned jsDelivr URLs: `lenis@1.3.30` (css + js), `gsap@3.15.1` + 
 | `#sequence` (`.seq`) | the film section. `data-state="idle|loading|ready"` (frame loading), `data-canvas="off|on"` (canvas holds a drawn frame) |
 | `#top` | anchor at the top of the sequence (wordmark link) |
 | `#seq-stage` (`.seq__stage`) | sticky 100svh stage in motion mode |
-| `#seq-media` (`.seq__media`) | picture box: full stage on wide screens, top box (`--seq-media-h`) on narrow/portrait |
+| `#seq-media` (`.seq__media`) | picture box: full stage on wide screens, top box (`--seq-media-h`) on narrow/portrait; on portrait 78svh with a fade, text over its lower part |
 | `#seq-poster` (`.seq__poster`) | `<img>` of frame 1 inside a `<picture>` (mobile source for the narrow query); LCP element and still 1 |
 | `#seq-canvas` | the canvas, `aria-hidden` |
 | `#seq-progress` | thin loading line (`--seq-loaded` 0..1) |
@@ -74,13 +74,13 @@ Libraries from pinned jsDelivr URLs: `lenis@1.3.30` (css + js), `gsap@3.15.1` + 
 | `[data-project]` | the three `<article>`s: `skerrie-house`, `kettleness`, `annat-street` |
 | `#site-footer` | footer with the fiction and AI-image sentences |
 
-Layout of the beats: on wide landscape the intro is a full-height flex column (H1 on one line in the sky above the roof, lede low over the grass); narrow/portrait puts all text under the picture; `max-height: 32rem` landscape has smaller type and a stronger scrim. Text over the picture must stay at 4.5:1.
+Layout of the beats: on wide landscape the intro is a full-height flex column (H1 on one line in the sky above the roof, lede low over the grass); narrow landscape puts text under the picture; portrait has a large fading picture (68svh under 44rem tall) with text over its lower part and the intro H1 in the sky; `max-height: 32rem` landscape has smaller type and a stronger scrim. Text over the picture must stay at 4.5:1.
 
 ## 6. Player and scroll contract (script.js)
 
 - **Config in one place**: `CONFIG` at the top of script.js (frame dirs and sizes per set, count, number padding, prefix/extension, focal point, load steps, concurrency, decode window, blending). `CONFIG.mobileQuery` = `(max-width: 47.99rem), (orientation: portrait)` must match the `<picture>` sources and the narrow layout queries in style.css.
 - **One frame driver**: `new Lenis({ autoRaf:false })`; `lenis.on('scroll', ScrollTrigger.update)`; `gsap.ticker.add(tick)` where tick = `lenis.raf(time*1000)` then `player.update(st.progress)`; `gsap.ticker.lagSmoothing(0)`. Lenis is the only smoothing system: beats use `scrub: true` (no numeric scrub), never CSS `scroll-behavior: smooth`.
-- **Pinning** is CSS `position: sticky` (`.seq` is `100svh + --seq-run`, 500svh by default). ScrollTrigger only measures progress (`start: 'top top', end: 'bottom bottom'`). Do not add a second pinned section.
+- **Pinning** is CSS `position: sticky` (`.seq` is `100svh + --seq-run`, 500svh by default, 350svh on narrow/portrait). On portrait the mobile crop pans to the loom (`CONFIG.sets.mobile.pan`). On coarse pointers Lenis runs `syncTouch`. ScrollTrigger only measures progress (`start: 'top top', end: 'bottom bottom'`). Do not add a second pinned section.
 - **Loading**: the `<img>` poster paints frame 1 first. Frames are fetched as Blobs: every 8th first (high priority), then the decode window around the position, then every 4th, 2nd, 1st, nearest first, ahead weighted over behind. All compressed frames stay in memory (7.3 MB); only a window is decoded to `ImageBitmap` (12 ahead, 6 behind in the scroll direction, plus every 8th frame as fallback, about 35 bitmaps ≈ 130 MB desktop); evicted bitmaps are `close()`d. If the wanted frame is not decoded, the nearest decoded one is drawn; nothing ever blanks (canvas stays hidden until it holds a frame).
 - **Drawing**: only when the quantised position changes (frame index × 12 blend levels) or a nearer frame finishes decoding. Neighbouring frames are cross-blended for in-between positions (checked by eye at 50%: no visible ghosting). No allocations or layout reads per frame.
 - **Canvas**: cover fit with `CONFIG.focus` (object-position semantics, same as the poster's `object-position`). Backing store = min(css × DPR, source pixels in the crop), so never more than the 724 px source; the compositor upscales. Sized by a ResizeObserver that redraws in the same callback. svh units keep mobile URL-bar changes from resizing anything; `ScrollTrigger.config({ ignoreMobileResize: true })`.

@@ -554,3 +554,39 @@ for (const vp of [VIEWPORTS[0], VIEWPORTS[3], VIEWPORTS[4]]) {
     });
   });
 }
+
+/* ---------------------------------------------------------------- phones */
+
+test.describe('tall touch screen', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('picture is large, scroll is shorter, touch is smoothed by Lenis, and the crop pans to the loom', async ({ page }) => {
+    await openSite(page);
+    await waitMotion(page);
+    await waitReady(page);
+    const at = async (p: number) => {
+      await seekTo(page, p);
+      await settle(page);
+      return page.evaluate(() => {
+        const s = (window as any).__seq;
+        return {
+          sx: s.player.sx as number, sw: s.player.sw as number,
+          touch: s.lenis.options.syncTouch as boolean,
+          screens: (s.st.end - s.st.start) / innerHeight,
+          media: document.getElementById('seq-media')!.getBoundingClientRect().height / innerHeight,
+        };
+      });
+    };
+    const start = await at(0);
+    expect(start.media).toBeGreaterThan(0.7);
+    expect(start.screens).toBeLessThan(3.8);
+    expect(start.touch).toBe(true);
+    const end = await at(1);
+    // loom sits around source x 690..928 of the 960 px mobile frame
+    expect(end.sx + end.sw).toBeGreaterThan(928);
+    expect(end.sx).toBeLessThan(690);
+    expect(end.sx).toBeGreaterThan(start.sx + 100);
+    const back = await at(0);
+    expect(Math.abs(back.sx - start.sx)).toBeLessThan(1);
+  });
+});

@@ -14,7 +14,9 @@
 const CONFIG = {
   sets: {
     desktop: { dir: 'assets/sequence/',        width: 1284, height: 724 },
-    mobile:  { dir: 'assets/sequence-mobile/', width: 960,  height: 724 },
+    /* pan: on tall screens the crop slides sideways so it ends on the loom. x = source px to
+       centre on, from/to = section progress over which it moves. */
+    mobile:  { dir: 'assets/sequence-mobile/', width: 960,  height: 724, pan: { x: 808, from: 0.56, to: 0.82 } },
   },
   /* Narrow or portrait: mobile frames + picture-top layout. Same query as style.css and the <picture> sources. */
   mobileQuery: '(max-width: 47.99rem), (orientation: portrait)',
@@ -75,6 +77,7 @@ class SequencePlayer {
 
     // crop rectangle in source pixels, recomputed on resize only
     this.sx = 0; this.sy = 0; this.sw = 1; this.sh = 1;
+    this.sxFrom = 0; this.sxTo = 0;   // horizontal crop at the start and end of the pan
     this.cssW = 0; this.cssH = 0;
 
     // stats for honest measurement (window.__seq)
@@ -294,7 +297,10 @@ class SequencePlayer {
     const scale = Math.max(w / set.width, h / set.height);
     const sw = w / scale, sh = h / scale;
     this.sw = sw; this.sh = sh;
-    this.sx = (set.width - sw) * CONFIG.focus[0];
+    const room = set.width - sw;
+    this.sxFrom = room * CONFIG.focus[0];
+    this.sxTo = set.pan ? Math.min(room, Math.max(0, set.pan.x - sw / 2)) : this.sxFrom;
+    this.applyPan();
     this.sy = (set.height - sh) * CONFIG.focus[1];
     // Backing store: never more pixels than the source crop holds (the source is 724 px tall),
     // never more than css * devicePixelRatio. The compositor scales the rest for free.
@@ -314,12 +320,21 @@ class SequencePlayer {
 
   /* ---- per frame (no allocation, no layout reads) ---------------------- */
 
+  applyPan() {
+    const pan = this.set.pan;
+    let t = pan ? (this.pos / (this.n - 1) - pan.from) / (pan.to - pan.from) : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const sx = this.sxFrom + (this.sxTo - this.sxFrom) * t * t * (3 - 2 * t);
+    if (sx !== this.sx) { this.sx = sx; this.lastKey = -1; }
+  }
+
   update(progress) {
     const n = this.n;
     const pos = progress * (n - 1);
     if (pos !== this.pos) {
       if (pos > this.pos) this.dir = 1; else this.dir = -1;
       this.pos = pos;
+      this.applyPan();
       const idx = pos + 0.5 | 0;
       if (idx !== this.idx) {
         this.idx = idx;
@@ -428,7 +443,13 @@ function startMotion() {
 
   root.dataset.seq = 'motion';
 
-  const lenis = new Lenis({ autoRaf: false });
+  // Touch screens: Lenis also smooths the finger and damps flicks. Still the only smoother.
+  const lenis = new Lenis({
+    autoRaf: false,
+    syncTouch: matchMedia('(pointer: coarse)').matches,
+    syncTouchLerp: 0.1,
+    touchInertiaExponent: 1.5,
+  });
   lenis.on('scroll', ScrollTrigger.update);
 
   const player = new SequencePlayer(section, canvas);
