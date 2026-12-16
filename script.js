@@ -436,6 +436,93 @@ function libsReady() {
   return typeof window.Lenis === 'function' && window.gsap && window.ScrollTrigger;
 }
 
+/* Mouse and keyboard: one scroll gesture moves to the next resting point (the start, each
+   text beat, the end, then Work), playing the frames in between. Touch scrolls freely.
+   It only chooses Lenis scroll targets, so Lenis stays the only smoother. */
+function createStepper(st) {
+  const DUR = 1.1;        // seconds per step
+  const QUIET = 200;      // ms without wheel events that ends a gesture (covers trackpad momentum)
+  const work = document.getElementById('work');
+  const points = [...section.querySelectorAll('[data-beat]')].map(el => {
+    const [a, b, c, d] = el.dataset.show.split(/\s+/).map(Number);
+    const p = b <= a ? 0 : d <= c ? 1 : (b + c) / 2;
+    return Math.round(p * (CONFIG.count - 1)) / (CONFIG.count - 1); // rest on a whole, sharp frame
+  });
+  let lenis = null, dest = 0, stepAt = -1e9, lastAt = -1e9, lastSize = 0, lastDir = 0, used = false, settleTimer = 0;
+
+  const workY = () => Math.round(work.getBoundingClientRect().top + window.scrollY - header.offsetHeight);
+  const stops = () => [...points.map(p => Math.round(st.start + p * (st.end - st.start))), workY()];
+  const moving = () => performance.now() - stepAt < DUR * 1000 && Math.abs(lenis.targetScroll - dest) < 2;
+  const here = () => (moving() ? dest : lenis.targetScroll);
+  /* True when a move of d px from y belongs to the page below, which scrolls normally. */
+  const free = (y, d) => {
+    const w = workY();
+    return d > 0 ? y >= w - 2 : y > w + 2 && y + d >= w;
+  };
+
+  function go(target, duration = DUR) {
+    dest = target;
+    stepAt = performance.now();
+    lenis.scrollTo(target, { duration, easing: t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(2 - 2 * t, 3) / 2) });
+  }
+  function step(dir) {
+    const from = here(), list = stops();
+    const target = dir > 0 ? list.find(y => y > from + 4) : list.reverse().find(y => y < from - 4);
+    if (target !== undefined) go(target);
+  }
+
+  function wheel({ deltaY: d, event }) {
+    if (event.type !== 'wheel' || event.ctrlKey || !d) return true;
+    const now = performance.now(), size = Math.abs(d), dir = Math.sign(d);
+    // New gesture: after a pause, on a change of direction, or a wheel still turning after the step ended.
+    const fresh = now - lastAt > QUIET || dir !== lastDir || (now - stepAt > DUR * 900 && size >= 40 && size >= lastSize);
+    lastAt = now; lastSize = size; lastDir = dir;
+    if (fresh) used = false;
+    if (!used) {
+      if (free(here(), d)) return true;
+      used = true;
+      step(dir);
+    }
+    event.preventDefault(); // the rest of the gesture is swallowed
+    return false;
+  }
+
+  function onKey(e) {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    const space = e.key === ' ';
+    if (space && e.target.closest('a, button, input, textarea, select, [contenteditable]')) return;
+    const dir = e.key === 'ArrowDown' || e.key === 'PageDown' || (space && !e.shiftKey) ? 1
+      : e.key === 'ArrowUp' || e.key === 'PageUp' || (space && e.shiftKey) ? -1 : 0;
+    if (!dir || free(here(), dir * window.innerHeight * 0.9)) return;
+    e.preventDefault();
+    if (!e.repeat || !moving()) step(dir);
+  }
+
+  /* Scrollbar drags and other native scrolls: once they pause, settle on the nearest point. */
+  function settle() {
+    clearTimeout(settleTimer);
+    if (lenis.isScrolling === 'native') settleTimer = setTimeout(() => {
+      const y = window.scrollY;
+      if (y > workY() - 2) return;
+      const near = stops().reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a));
+      if (Math.abs(near - y) > 4) go(near, 0.6);
+    }, 250);
+  }
+
+  return {
+    wheel,
+    start(instance) {
+      lenis = instance;
+      lenis.on('scroll', settle);
+      window.addEventListener('keydown', onKey);
+    },
+    stop() {
+      clearTimeout(settleTimer);
+      window.removeEventListener('keydown', onKey);
+    },
+  };
+}
+
 function startMotion() {
   const { gsap, ScrollTrigger, Lenis } = window;
   gsap.registerPlugin(ScrollTrigger);
@@ -443,19 +530,23 @@ function startMotion() {
 
   root.dataset.seq = 'motion';
 
+  // Progress is measured by this trigger (CSS sticky does the pinning).
+  const st = ScrollTrigger.create({ trigger: section, start: 'top top', end: 'bottom bottom' });
+  const stepper = matchMedia('(hover: hover) and (pointer: fine)').matches ? createStepper(st) : null;
+
   // Touch screens: Lenis also smooths the finger and damps flicks. Still the only smoother.
   const lenis = new Lenis({
     autoRaf: false,
     syncTouch: matchMedia('(pointer: coarse)').matches,
     syncTouchLerp: 0.1,
     touchInertiaExponent: 1.5,
+    virtualScroll: data => (stepper ? stepper.wheel(data) : true),
   });
+  if (stepper) stepper.start(lenis);
   lenis.on('scroll', ScrollTrigger.update);
 
   const player = new SequencePlayer(section, canvas);
 
-  // Progress of the pinned run (CSS sticky does the pinning; ScrollTrigger only measures).
-  const st = ScrollTrigger.create({ trigger: section, start: 'top top', end: 'bottom bottom' });
 
   // Header: transparent while the picture is under it, solid once the sequence has gone past it.
   // (An IntersectionObserver misses the case where a header link lands Work exactly at the header edge.)
@@ -492,7 +583,7 @@ function startMotion() {
   const onMobileChange = () => player.setSet(mobileMq.matches ? CONFIG.sets.mobile : CONFIG.sets.desktop);
   mobileMq.addEventListener('change', onMobileChange);
 
-  Object.assign(motion, { on: true, lenis, st, headerSt, tl, player, tick, mobileMq, onMobileChange });
+  Object.assign(motion, { on: true, stepper, lenis, st, headerSt, tl, player, tick, mobileMq, onMobileChange });
   window.__seq = { player, lenis, st, config: CONFIG };
 
   // Fonts change the height of everything below the sequence.
@@ -509,6 +600,7 @@ function stopMotion() {
   motion.headerSt.kill();
   delete header.dataset.over; // static CSS keeps the header solid
   motion.player.destroy();
+  if (motion.stepper) motion.stepper.stop();
   motion.lenis.destroy();
   section.querySelectorAll('[data-beat]').forEach(el => gsap.set(el, { clearProps: 'opacity,transform' }));
   Object.assign(motion, { on: false, lenis: null, st: null, headerSt: null, tl: null, player: null, tick: null });

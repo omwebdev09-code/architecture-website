@@ -590,3 +590,34 @@ test.describe('tall touch screen', () => {
     expect(Math.abs(back.sx - start.sx)).toBeLessThan(1);
   });
 });
+
+/* ---------------------------------------------------------- step scrolling */
+
+test.describe('mouse and keyboard step scrolling', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('one gesture moves one text, both ways, and no text gap is left at rest', async ({ page }) => {
+    await openSite(page);
+    await waitMotion(page);
+    await waitReady(page);
+    await page.mouse.move(700, 450);
+    const shown = async () => {
+      await page.waitForTimeout(1500);
+      return page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-beat]')]
+        .filter(e => +getComputedStyle(e).opacity > 0.95).map(e => e.dataset.beat).join());
+    };
+    for (const name of ['house', 'window', 'arrive']) {
+      await page.mouse.wheel(0, 100);
+      expect(await shown()).toBe(name);
+    }
+    for (const name of ['window', 'house', 'intro']) {
+      await page.mouse.wheel(0, -100);
+      expect(await shown()).toBe(name);
+    }
+    // a trackpad flick with decaying momentum is one step, not several
+    for (let v = 120; v >= 2; v *= 0.93) { await page.mouse.wheel(0, v); await page.waitForTimeout(16); }
+    expect(await shown()).toBe('house');
+    await page.keyboard.press('PageDown');
+    expect(await shown()).toBe('window');
+  });
+});

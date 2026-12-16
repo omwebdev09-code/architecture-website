@@ -2,6 +2,14 @@
 
 Latest entry first. Every agent appends an entry when it finishes: who, what changed, why, decisions made and rejected, test status.
 
+## Entry 18: Step scrolling on PC (Claude Sonnet 5.5), 2026-12-16
+
+The user found dead stretches on PC with a half-blended frame and no text. With a mouse or trackpad, one gesture (or arrow, Page or Space key) now moves to the next rest point: start, house, window, end, then Work (`createStepper` in `script.js`, through Lenis `virtualScroll`/`scrollTo`). Rest points sit on whole frames; scrollbar drags settle on the nearest one. Normal scrolling from Work down. Beat ranges in `index.html` widened so the gaps are gone. Touch is unchanged. Added one test.
+
+Rejected: ScrollTrigger snap (a second smoother) and the Lenis snap add-on (new file to load).
+
+---
+
 ## Entry 17: Phone layout for the sequence (Claude Sonnet 5.5), 2026-12-15
 
 The user found the phone animation weak. On portrait screens (`script.js`, `style.css`): the picture is 78svh (68svh when the screen is under 44rem tall) with a fade into the ground and the text over its lower part; the crop pans from the centre to the loom between progress 0.56 and 0.82 (`CONFIG.sets.mobile.pan`). Narrow or portrait screens pin for 350svh instead of 500svh. On touch devices Lenis runs `syncTouch` (still the only smoother). Added one test for this.
