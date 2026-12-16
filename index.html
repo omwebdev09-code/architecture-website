@@ -4,11 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ord &amp; Lisle, Architects. Architecture for a low sun.</title>
-  <meta name="description" content="Ord &amp; Lisle is a nine-person architecture practice in Leith, Edinburgh. Every building starts with a sun study for 21 December and one section drawing.">
-  <meta name="theme-color" content="#E3E6E4">
-  <meta name="color-scheme" content="light">
+  <meta name="description" content="Ord &amp; Lisle is a nine-person architecture practice in Leith, Edinburgh. Houses, shelters and one library, all drawn for the low Scottish winter sun.">
+  <meta name="theme-color" content="#12171B">
+  <meta name="color-scheme" content="dark">
 
-  <!-- Fonts: Newsreader (display, opsz), Hanken Grotesk (body/UI), IBM Plex Mono (measurements only) -->
+  <!-- Motion gate. Runs before first paint so the pinned layout never shifts in.
+       html[data-seq="motion"]  pinned canvas sequence (script.js may still drop to "static")
+       html[data-seq="static"] or no attribute (no JS)  three stills, no pin. -->
+  <script>
+    (function () {
+      var d = document.documentElement;
+      if (window.matchMedia && !matchMedia('(prefers-reduced-motion: reduce)').matches) d.setAttribute('data-seq', 'motion');
+      else d.setAttribute('data-seq', 'static');
+      /* If script.js never boots (blocked, 404), fall back to the readable page. */
+      setTimeout(function () { if (!window.__seqBooted) d.setAttribute('data-seq', 'static'); }, 8000);
+    })();
+  </script>
+
+  <!-- Fonts: Newsreader (display), Hanken Grotesk (body/UI), IBM Plex Mono (measurements only) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,400..700;1,400..700&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&amp;display=swap">
@@ -17,16 +30,6 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.css">
   <link rel="stylesheet" href="style.css">
-
-  <!-- three.js is only ever reached through dynamic import() in script.js, so a CDN failure leaves the poster in place. -->
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
-      }
-    }
-  </script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -37,344 +40,187 @@
       <nav class="site-nav" aria-label="Main">
         <ul>
           <li><a href="#work">Work</a></li>
-          <li><a href="#method">Method</a></li>
+          <li><a href="#practice">Practice</a></li>
           <li><a href="#contact">Contact</a></li>
         </ul>
       </nav>
-      <!-- Readout: updated by script.js from the sun-study state. aria-live off on purpose: it changes every frame while scrolling. -->
-      <p class="readout" id="readout" aria-live="off" aria-label="Sun study readout">
-        <span class="readout__site" data-readout-site><span data-readout-date>21 DEC</span> · <span data-readout-lat>56.0°N</span> · </span><span data-readout-time>11:42</span> · <span class="readout__sun"><span class="readout__dot" aria-hidden="true"></span>SUN <span data-readout-alt>10.4°</span></span>
-      </p>
     </div>
   </header>
 
   <main id="main" tabindex="-1">
 
-    <!-- (1) SUN STUDY. Tall scroll section (~700svh); #sun-stage is position:sticky, 100svh.
-         data-state: loading | live | fallback | reduced  (set by script.js; CSS keys off it). -->
-    <section class="sun-study" id="sun-study" aria-labelledby="hero-title" aria-describedby="sun-study-desc" data-state="loading">
-      <span id="top"></span>
-      <div class="sun-stage" id="sun-stage">
+    <!-- (1) SEQUENCE. Scroll-scrubbed WebP frames on a canvas (script.js, section "Player").
+         Motion: section is tall, .seq__stage is position:sticky 100svh, beats crossfade.
+         Static (reduced motion, no JS, CDN failure): stage flows, three stills, all beats visible.
+         data-state on the section: idle | loading | ready (set by script.js; CSS keys the canvas and progress line off it). -->
+    <section class="seq" id="sequence" aria-labelledby="seq-title" aria-describedby="seq-desc" data-state="idle">
+      <span class="seq__anchor" id="top"></span>
+      <div class="seq__stage" id="seq-stage">
 
-        <div class="sun-figure" id="sun-figure">
-          <!-- Poster: section of Skerrie House on 21 December. Sun lines in --sun, cut walls in ink poche. -->
-          <svg class="sun-poster" id="sun-poster" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="sun-poster-title">
-            <title id="sun-poster-title">Section drawing of Skerrie House with the December noon sun line at 10.6 degrees.</title>
-            <rect width="1600" height="900" fill="#E3E6E4"/>
-            <path d="M24 684l-14 20M42 684l-14 20M60 684l-14 20M78 684l-14 20M96 684l-14 20M114 684l-14 20M132 684l-14 20M150 684l-14 20M168 684l-14 20M186 684l-14 20M204 684l-14 20M222 684l-14 20M240 684l-14 20M258 684l-14 20M276 684l-14 20M294 684l-14 20M312 684l-14 20M330 684l-14 20M348 684l-14 20M366 684l-14 20M384 684l-14 20M402 684l-14 20M420 684l-14 20M438 684l-14 20M456 684l-14 20M474 684l-14 20M492 684l-14 20M510 684l-14 20M528 684l-14 20M546 684l-14 20M564 684l-14 20M582 684l-14 20M600 684l-14 20M618 684l-14 20M636 684l-14 20M654 684l-14 20M672 684l-14 20M690 684l-14 20M708 684l-14 20M726 684l-14 20M744 684l-14 20M762 684l-14 20M780 684l-14 20M798 684l-14 20M816 684l-14 20M834 684l-14 20M852 684l-14 20M870 684l-14 20M888 684l-14 20M906 684l-14 20M924 684l-14 20M942 684l-14 20M960 684l-14 20M978 684l-14 20M996 684l-14 20M1014 684l-14 20M1032 684l-14 20M1050 684l-14 20M1068 684l-14 20M1086 684l-14 20M1104 684l-14 20M1122 684l-14 20M1140 684l-14 20M1158 684l-14 20M1176 684l-14 20M1194 684l-14 20M1212 684l-14 20M1230 684l-14 20M1248 684l-14 20M1266 684l-14 20M1284 684l-14 20M1302 684l-14 20M1320 684l-14 20M1338 684l-14 20M1356 684l-14 20M1374 684l-14 20M1392 684l-14 20M1410 684l-14 20M1428 684l-14 20M1446 684l-14 20M1464 684l-14 20M1482 684l-14 20M1500 684l-14 20M1518 684l-14 20M1536 684l-14 20M1554 684l-14 20M1572 684l-14 20M1590 684l-14 20" fill="none" stroke="#B4BCB9" stroke-width="1"/>
-            <path d="M0 680H1600" fill="none" stroke="#14181B" stroke-width="1.6"/>
-            <g transform="translate(112 0)">
-              <g fill="none" stroke="#475052" stroke-width="1">
-                <path d="M468 680V636H574V680M468 658H574M498 636V658M536 636V658M484 658V680M520 658V680M556 658V680"/>
-              </g>
-              <g fill="#14181B" stroke="none">
-                <path d="M626 680H697V714H626ZM1103 680H1174V714H1103ZM1316 680H1380V706H1316Z"/>
-                <path d="M640 680V423L683 398V680Z"/>
-                <path d="M1160 680V423L1117 398V680Z"/>
-                <path d="M628 414L900 257L1172 414V430L900 273L628 430Z"/>
-                <path d="M683 672H1117V680H683ZM1160 672H1330V680H1160Z"/>
-                <path d="M1160 530L1370 568V580L1160 542Z"/>
-                <path d="M1330 680V573L1366 579V680Z"/>
-              </g>
-              <rect x="1116" y="470" width="45" height="50" fill="#E3E6E4"/>
-              <path d="M1139 470V520M1117 520L1160 526M1117 470H1160" fill="none" stroke="#14181B" stroke-width="1.25"/>
-              <g fill="none" stroke="#475052" stroke-width="1.1">
-                <path d="M980 672V508M1070 672V508M974 508H1076M980 532H1070"/>
-                <path d="M992 532V660M1004 532V660M1016 532V660M1028 532V660M1040 532V660M1052 532V660M1064 532V660" stroke-width="0.7"/>
-              </g>
-              <g fill="none" stroke="#475052" stroke-width="1">
-                <path d="M640 770H1160M640 762V778M1160 762V778"/>
-                <path d="M634 776L646 764M1154 776L1166 764" stroke-width="1.5"/>
-              </g>
-              <g font-family="IBM Plex Mono, monospace" font-size="18" fill="#475052" letter-spacing="0.4">
-                <text x="900" y="800" text-anchor="middle">7.2 m</text>
-                <text x="1172" y="654">ZINC LEAN-TO</text>
-              </g>
-            </g>
-            <g fill="none" stroke="#B5541C" stroke-linecap="round">
-              <path d="M1600 433L795 584" stroke-width="1.6"/>
-              <path d="M1600 516L1332 541" stroke-width="1" stroke-dasharray="7 6"/>
-              <path d="M1600 534L1372 548" stroke-width="1" stroke-dasharray="7 6"/>
-              <path d="M797 574V594" stroke-width="3.5"/>
-              <path d="M1352 158H1392M1352 186H1392" stroke-width="1" stroke-dasharray="7 6"/>
-            </g>
-            <g font-family="IBM Plex Mono, monospace" font-size="18" fill="#475052" letter-spacing="0.4">
-              <text x="1500" y="440" text-anchor="end" fill="#14181B">12:11  10.6°</text>
-              <text x="1500" y="164" text-anchor="end">14:30  5.3°</text>
-              <text x="1500" y="192" text-anchor="end">09:30  3.5°</text>
-              <text x="40" y="664">N</text>
-              <text x="1560" y="664" text-anchor="end">S</text>
-              <text data-poster-status x="800" y="852" text-anchor="middle">Loading model</text>
-            </g>
-          </svg>
-          <!-- Canvas starts at opacity 0 and fades in 400ms after the first rendered frame. -->
-          <canvas class="sun-canvas" id="sun-canvas" aria-hidden="true"></canvas>
+        <div class="seq__media" id="seq-media">
+          <!-- Still 1 and the poster for the canvas: frame 1 of the same sequence, so the swap to canvas is invisible. LCP element. -->
+          <picture>
+            <source media="(max-width: 47.99rem), (orientation: portrait)" srcset="assets/sequence-mobile/frame-0001.webp" width="960" height="724">
+            <img class="seq__poster" id="seq-poster" src="assets/sequence/frame-0001.webp" width="1284" height="724" alt="" fetchpriority="high" decoding="async">
+          </picture>
+          <canvas class="seq__canvas" id="seq-canvas" aria-hidden="true"></canvas>
+          <div class="seq__progress" id="seq-progress" aria-hidden="true"><span></span></div>
         </div>
 
-        <div class="hero" id="hero">
-          <h1 class="display" id="hero-title">Architecture for a low sun.</h1>
-          <p class="hero__sub">Ord &amp; Lisle is a nine-person practice in Leith. In December the sun here climbs no higher than 10.6°, so every building we draw starts with where that light lands, and at what hour.</p>
+        <p class="sr-only" id="seq-desc">A film of Skerrie House at dusk. A long, low house clad in charred larch stands on rough grass by the sea, with one large lit window in the middle of its front. As you scroll, the view walks up the stone path until the window fills the screen and the room behind it shows: a table, a floor lamp and a weaving loom.</p>
+
+        <!-- Beats: one at a time while pinned. data-show = "fadeInStart fadeInEnd fadeOutStart fadeOutEnd" as section progress 0..1.
+             Use 0 0 for a beat that starts visible, 1 1 for one that stays. -->
+        <div class="seq__beat seq__beat--intro" data-beat="intro" data-show="0 0 0.12 0.19">
+          <h1 class="display" id="seq-title">Architecture for a low sun.</h1>
+          <p class="seq__lede">Ord &amp; Lisle is a nine-person practice in Leith, Edinburgh. In December the sun here climbs no higher than <span class="mono">10.6°</span>, so every building we draw starts with where that light lands, and at what hour.</p>
         </div>
 
-        <p class="sr-only" id="sun-study-desc">A white card model of Skerrie House, a stone and zinc house in Shetland, stands on a drawing-paper ground. As you scroll, the sun crosses 21 December at 56 degrees north, from 08:42 to 15:40. Partway through, the model is cut open to show its section, and at the end the windows light up at dusk. The four captions below describe each stage.</p>
+        <div class="seq__beat" data-beat="house" data-show="0.24 0.30 0.43 0.49">
+          <h2 class="seq__title">Skerrie House, Shetland</h2>
+          <p>A one-bedroom house and workroom for a weaver at <span class="mono">60.2°N</span>. One long storey of charred larch boards on a pale concrete base, under a roof that falls one way, with the sea behind.</p>
+        </div>
 
-        <!-- Captions: crossfaded by GSAP against the sun-study progress p. data-p-from / data-p-to are the p range each one owns.
-             In fallback and reduced states they render as a plain static list. -->
-        <ol class="sun-captions" id="sun-captions">
-          <li class="sun-caption" data-caption="dawn" data-p-from="0.08" data-p-to="0.15">
-            <p><span class="mono">08:42</span> The sun clears the sea at a bearing of 135° and lies almost flat. Its first light runs the length of the stone bar and stops at the drystone wall.</p>
-          </li>
-          <li class="sun-caption" data-caption="noon" data-p-from="0.15" data-p-to="0.50">
-            <p><span class="mono">12:11 · 10.6°</span> The highest the sun gets on the shortest day. Through the one south window it crosses the whole floor and climbs the back wall to about a metre.</p>
-          </li>
-          <li class="sun-caption" data-caption="section" data-p-from="0.50" data-p-to="0.78">
-            <p><span class="mono">Section</span> Cut through the middle: 600&nbsp;mm stone walls, a window reveal splayed so the low beam is not clipped, and the lower zinc lean-to where the loom stands.</p>
-          </li>
-          <li class="sun-caption" data-caption="dusk" data-p-from="0.78" data-p-to="1.00">
-            <p><span class="mono">15:40</span> The sun goes at 225° and the windows take over. On the real site, a little over four degrees further north, the same day is 1&nbsp;h&nbsp;12&nbsp;m shorter.</p>
-          </li>
-        </ol>
+        <figure class="seq__still" data-still="2">
+          <picture>
+            <source media="(max-width: 47.99rem), (orientation: portrait)" srcset="assets/sequence-mobile/frame-0100.webp" width="960" height="724">
+            <img src="assets/sequence/frame-0100.webp" width="1284" height="724" alt="Closer to Skerrie House: the charred larch wall fills the view and the lit window shows a table, a lamp and a loom." loading="lazy" decoding="async">
+          </picture>
+        </figure>
 
-        <!-- Reduced-motion only: still frame with four poses. Hidden unless data-state="reduced" (script.js removes [hidden]). -->
-        <div class="sun-poses" id="sun-poses" role="group" aria-label="Show the model at" hidden>
-          <button type="button" data-pose="0900" aria-pressed="false"><span class="mono">09:00</span></button>
-          <button type="button" data-pose="1100" aria-pressed="true"><span class="mono">11:00</span></button>
-          <button type="button" data-pose="section" aria-pressed="false">Section</button>
-          <button type="button" data-pose="1500" aria-pressed="false"><span class="mono">15:00</span></button>
+        <div class="seq__beat" data-beat="window" data-show="0.54 0.60 0.72 0.78">
+          <h2 class="seq__title">The weaver works where the light is.</h2>
+          <p>On 21 December the sun here is up for <span class="mono">5 h 46 m</span> and gets no higher than <span class="mono">6.4°</span>. So the loom stands at the glass, and the window is as wide as the room.</p>
+        </div>
+
+        <figure class="seq__still" data-still="3">
+          <picture>
+            <source media="(max-width: 47.99rem), (orientation: portrait)" srcset="assets/sequence-mobile/frame-0145.webp" width="960" height="724">
+            <img src="assets/sequence/frame-0145.webp" width="1284" height="724" alt="The window of Skerrie House filling the view: a larch ceiling, a dining table with a vase of dried stems, a floor lamp on the left and a weaving loom on the right." loading="lazy" decoding="async">
+          </picture>
+        </figure>
+
+        <div class="seq__beat seq__beat--arrive" data-beat="arrive" data-show="0.84 0.90 1 1">
+          <dl class="seq__facts">
+            <div><dt>Place</dt><dd>Shetland, <span class="mono">60.2°N</span></dd></div>
+            <div><dt>Area</dt><dd><span class="mono">96 m²</span></dd></div>
+            <div><dt>Status</dt><dd>In construction, <span class="mono">2025</span></dd></div>
+            <div><dt>Noon sun, 21 Dec</dt><dd><span class="mono">6.4°</span> at <span class="mono">12:03</span></dd></div>
+          </dl>
+          <a class="seq__link" href="#work">See the three buildings</a>
         </div>
 
       </div>
     </section>
 
-    <!-- (2) WORK. Desktop: pinned horizontal track scrubbed by GSAP (Lenis scope). Mobile: native scroll-snap row. -->
-    <section class="work" id="work" aria-labelledby="work-title">
-      <div class="work__head grid">
+    <!-- (2) WORK. Three projects stacked vertically. No pin, no sideways scroll. -->
+    <section class="work" id="work" aria-labelledby="work-title" tabindex="-1">
+      <div class="wrap">
         <h2 class="h2" id="work-title">Three buildings, three latitudes.</h2>
-        <nav class="work-index" aria-label="Project index">
-          <ol>
-            <li><a href="#skerrie-house" data-project-link="skerrie-house">Skerrie House</a> <span class="mono">Shetland · 2025</span></li>
-            <li><a href="#kettleness" data-project-link="kettleness">Kettleness Ferry Shelter</a> <span class="mono">Caithness · 2023</span></li>
-            <li><a href="#annat-street" data-project-link="annat-street">Annat Street Reading Room</a> <span class="mono">Dundee · 2024</span></li>
-          </ol>
-        </nav>
       </div>
 
-      <div class="work-pin" id="work-pin">
-        <div class="work-track" id="work-track">
-
-          <article class="project" id="skerrie-house" data-project="skerrie-house" aria-labelledby="skerrie-house-title">
-            <figure class="project__drawing">
-              <!-- Drawing: Skerrie House, cross-section with the 6.4 degree noon line reaching the loom. -->
-              <svg viewBox="0 0 800 1000" role="img" aria-labelledby="skerrie-house-svg-title">
-                <title id="skerrie-house-svg-title">Section of Skerrie House with the noon sun at 6.4 degrees reaching the loom.</title>
-                <rect width="800" height="1000" fill="#D4D9D6"/>
-                <path d="M40 704l-10 18M54 704l-10 18M68 704l-10 18M82 704l-10 18M96 704l-10 18M110 704l-10 18M124 704l-10 18M138 704l-10 18M152 704l-10 18M166 704l-10 18M180 704l-10 18M194 704l-10 18M208 704l-10 18M222 704l-10 18M236 704l-10 18M250 704l-10 18M264 704l-10 18M278 704l-10 18M292 704l-10 18M306 704l-10 18M320 704l-10 18M334 704l-10 18M348 704l-10 18M362 704l-10 18M376 704l-10 18M390 704l-10 18M404 704l-10 18M418 704l-10 18M432 704l-10 18M446 704l-10 18M460 704l-10 18M474 704l-10 18M488 704l-10 18M502 704l-10 18M516 704l-10 18M530 704l-10 18M544 704l-10 18M558 704l-10 18M572 704l-10 18M586 704l-10 18M600 704l-10 18M614 704l-10 18M628 704l-10 18M642 704l-10 18M656 704l-10 18M670 704l-10 18M684 704l-10 18M698 704l-10 18M712 704l-10 18M726 704l-10 18M740 704l-10 18M754 704l-10 18M768 704l-10 18" fill="none" stroke="#B4BCB9" stroke-width="1"/>
-                <path d="M30 700H770" fill="none" stroke="#14181B" stroke-width="1.6"/>
-                <g fill="none" stroke="#475052" stroke-width="1" stroke-dasharray="5 4"><path d="M560 606L730 631V700M696 700V638"/></g>
-                <g fill="#14181B">
-                  <path d="M86 700H152V730H86ZM508 700H574V730H508Z"/>
-                  <path d="M100 700V482L138 458.5V700Z"/>
-                  <path d="M560 700V482L522 458.5V700Z"/>
-                  <path d="M86 477L330 324.5L574 477V491L330 338.5L86 491Z"/>
-                  <path d="M138 692H522V700H138Z"/>
-                </g>
-                <rect x="521" y="560" width="40" height="50" fill="#D4D9D6"/>
-                <path d="M541 560V610M522 610L560 616M522 560H560" fill="none" stroke="#14181B" stroke-width="1.25"/>
-                <g fill="none" stroke="#475052" stroke-width="1.2">
-                  <path d="M330 692V560M450 692V560M322 560H458M330 584H450M330 668H450"/>
-                  <path d="M344 584V668M356 584V668M368 584V668M380 584V668M392 584V668M404 584V668M416 584V668M428 584V668M440 584V668" stroke-width="0.7"/>
-                </g>
-                <g fill="none" stroke="#B5541C" stroke-linecap="round">
-                  <path d="M780 560.3L402 602.7" stroke-width="1.6"/>
-                  <path d="M780 560.3H690" stroke-width="0.9" stroke-dasharray="3 4"/>
-                  <path d="M700 560.3A80 80 0 0 1 700.5 569.2" stroke-width="1"/>
-                </g>
-                <circle cx="402" cy="602.7" r="4.5" fill="#B5541C"/>
-                <g fill="none" stroke="#475052" stroke-width="1"><path d="M100 780H560M100 772V788M560 772V788"/><path d="M94 786L106 774M554 786L566 774" stroke-width="1.5"/></g>
-                <g fill="none" stroke="#14181B" stroke-width="1.25"><path d="M48 936H176M48 928V944M112 931V941M176 928V944"/></g>
-                <text x="190" y="943" font-family="IBM Plex Mono, monospace" font-size="22" fill="#475052">2 m</text>
-                <g font-family="IBM Plex Mono, monospace" font-size="22" fill="#475052" letter-spacing="0.4">
-                  <text x="48" y="84" fill="#14181B">SKERRIE HOUSE, SECTION</text>
-                  <text x="752" y="530" text-anchor="end">6.4°</text>
-                  <text x="752" y="504" text-anchor="end" fill="#14181B">12:03</text>
-                  <text x="330" y="816" text-anchor="middle">7.2 m</text>
-                  <text x="574" y="676" font-size="18">LEAN-TO, BEYOND</text>
-                  <text x="48" y="690">N</text>
-                  <text x="776" y="690" text-anchor="end">S</text>
-                </g>
-              </svg>
-              <!-- ASSET: project photo, 4:5, 1600px -->
-            </figure>
-            <div class="project__text">
-              <h3 class="project__name" id="skerrie-house-title">Skerrie House</h3>
-              <dl class="project__data">
-                <div><dt>Place</dt><dd>Shetland, <span class="mono">60.2°N</span></dd></div>
-                <div><dt>Year</dt><dd>In construction, <span class="mono">2025</span></dd></div>
-                <div><dt>Area</dt><dd><span class="mono">96 m²</span></dd></div>
-                <div><dt>Materials</dt><dd>Local stone, standing-seam zinc, larch lining</dd></div>
-                <div><dt>Sun</dt><dd><span class="mono">6.4°</span> at <span class="mono">12:03</span> on 21 December, up for <span class="mono">5 h 46 m</span></dd></div>
-              </dl>
-              <p>A one-bedroom house for a weaver, who works where the light is, so the loom got the south window and the bed got the north wall. The stone bar runs east to west; the zinc lean-to on its south side is low enough that the noon sun clears its roof and lands on the warp.</p>
-            </div>
-          </article>
-
-          <article class="project" id="kettleness" data-project="kettleness" aria-labelledby="kettleness-title">
-            <figure class="project__drawing">
-              <!-- Drawing: Kettleness, section with the 14:00 sun through the clerestory. -->
-              <svg viewBox="0 0 800 1000" role="img" aria-labelledby="kettleness-svg-title">
-                <title id="kettleness-svg-title">Section of Kettleness Ferry Shelter with the 14:00 winter sun entering the clerestory and falling on the bench.</title>
-                <rect width="800" height="1000" fill="#D4D9D6"/>
-                <path d="M40 724l-10 18M54 724l-10 18M68 724l-10 18M82 724l-10 18M96 724l-10 18M110 724l-10 18M124 724l-10 18M138 724l-10 18M152 724l-10 18M166 724l-10 18M180 724l-10 18M194 724l-10 18M208 724l-10 18M222 724l-10 18M236 724l-10 18M250 724l-10 18M264 724l-10 18M278 724l-10 18M292 724l-10 18M306 724l-10 18M320 724l-10 18M334 724l-10 18M348 724l-10 18M362 724l-10 18M376 724l-10 18M390 724l-10 18M404 724l-10 18M418 724l-10 18M432 724l-10 18M446 724l-10 18M460 724l-10 18M474 724l-10 18M488 724l-10 18M502 724l-10 18M516 724l-10 18M530 724l-10 18M544 724l-10 18M558 724l-10 18M572 724l-10 18M586 724l-10 18M600 724l-10 18M614 724l-10 18M628 724l-10 18M642 724l-10 18M656 724l-10 18M670 724l-10 18M684 724l-10 18M698 724l-10 18M712 724l-10 18M726 724l-10 18M740 724l-10 18M754 724l-10 18M768 724l-10 18" fill="none" stroke="#B4BCB9" stroke-width="1"/>
-                <path d="M30 720H770" fill="none" stroke="#14181B" stroke-width="1.6"/>
-                <g fill="#14181B">
-                  <path d="M108 720H152V744H108ZM543 720H587V744H543Z"/>
-                  <path d="M120 720V503L140 507V720Z"/>
-                  <path d="M555 720V628H575V720Z"/>
-                  <path d="M108 484.3L585 584.5V600.3L108 500.3Z"/>
-                  <path d="M140 712H555V720H140Z"/>
-                  <path d="M142 684H226V690H142Z"/>
-                </g>
-                <path d="M113 720V498" fill="none" stroke="#475052" stroke-width="1"/>
-                <g fill="none" stroke="#475052" stroke-width="1"><path d="M150 690V712M218 690V712"/></g>
-                <g fill="none" stroke="#14181B" stroke-width="1.25"><path d="M561 598V628M569 598V628M555 628H575"/></g>
-                <g fill="none" stroke="#B5541C" stroke-linecap="round">
-                  <path d="M780 593.1L140 649.2" stroke-width="1.6"/>
-                  <path d="M575 598L140 636.1M575 628L140 666.1" stroke-width="1" stroke-dasharray="6 5"/>
-                  <path d="M141.5 636V666" stroke-width="3.5"/>
-                </g>
-                <g fill="none" stroke="#475052" stroke-width="1"><path d="M140 780H555M140 772V788M555 772V788"/><path d="M134 786L146 774M549 786L561 774" stroke-width="1.5"/><path d="M598 660L578 622" stroke-width="0.9"/></g>
-                <g fill="none" stroke="#14181B" stroke-width="1.25"><path d="M48 936H172M48 928V944M110 931V941M172 928V944"/></g>
-                <text x="186" y="943" font-family="IBM Plex Mono, monospace" font-size="22" fill="#475052">2 m</text>
-                <g font-family="IBM Plex Mono, monospace" font-size="22" fill="#475052" letter-spacing="0.4">
-                  <text x="48" y="84" fill="#14181B">KETTLENESS FERRY SHELTER, SECTION</text>
-                  <text x="760" y="568" text-anchor="end" fill="#14181B">14:00 · 5°</text>
-                  <text x="760" y="628" text-anchor="end">205°</text>
-                  <text x="348" y="816" text-anchor="middle">6.7 m</text>
-                  <text x="606" y="676" font-size="18">CLERESTORY</text>
-                  <text x="300" y="704" font-size="18" text-anchor="middle">BENCH</text>
-                  <text x="48" y="706">N</text>
-                  <text x="752" y="706" text-anchor="end">S</text>
-                </g>
-              </svg>
-              <!-- ASSET: project photo, 4:5, 1600px -->
-            </figure>
-            <div class="project__text">
-              <h3 class="project__name" id="kettleness-title">Kettleness Ferry Shelter</h3>
-              <dl class="project__data">
-                <div><dt>Place</dt><dd>Caithness coast, <span class="mono">58.5°N</span></dd></div>
-                <div><dt>Year</dt><dd>Completed <span class="mono">2023</span></dd></div>
-                <div><dt>Area</dt><dd><span class="mono">42 m²</span></dd></div>
-                <div><dt>Materials</dt><dd>Larch frame, lime render</dd></div>
-                <div><dt>Sun</dt><dd>Direct sun on the bench for <span class="mono">2 h 50 m</span> on 21 December</dd></div>
-              </dl>
-              <p>A room for people waiting on a winter ferry, with its back to the north-easterly and one window in the roof. The clerestory is aimed at bearing <span class="mono">205°</span>, where the 14:00 sun sits <span class="mono">5°</span> up, and it drops a band of light along the bench just as the afternoon crossing is due.</p>
-            </div>
-          </article>
-
-          <article class="project" id="annat-street" data-project="annat-street" aria-labelledby="annat-street-title">
-            <figure class="project__drawing">
-              <!-- Drawing: Annat Street, sawtooth north-light roof section. -->
-              <svg viewBox="0 0 800 1000" role="img" aria-labelledby="annat-street-svg-title">
-                <title id="annat-street-svg-title">Section of the Annat Street Reading Room showing the sawtooth roof and north light over the tables.</title>
-                <rect width="800" height="1000" fill="#D4D9D6"/>
-                <path d="M40 724l-10 18M54 724l-10 18M68 724l-10 18M82 724l-10 18M96 724l-10 18M110 724l-10 18M124 724l-10 18M138 724l-10 18M152 724l-10 18M166 724l-10 18M180 724l-10 18M194 724l-10 18M208 724l-10 18M222 724l-10 18M236 724l-10 18M250 724l-10 18M264 724l-10 18M278 724l-10 18M292 724l-10 18M306 724l-10 18M320 724l-10 18M334 724l-10 18M348 724l-10 18M362 724l-10 18M376 724l-10 18M390 724l-10 18M404 724l-10 18M418 724l-10 18M432 724l-10 18M446 724l-10 18M460 724l-10 18M474 724l-10 18M488 724l-10 18M502 724l-10 18M516 724l-10 18M530 724l-10 18M544 724l-10 18M558 724l-10 18M572 724l-10 18M586 724l-10 18M600 724l-10 18M614 724l-10 18M628 724l-10 18M642 724l-10 18M656 724l-10 18M670 724l-10 18M684 724l-10 18M698 724l-10 18M712 724l-10 18M726 724l-10 18M740 724l-10 18M754 724l-10 18M768 724l-10 18" fill="none" stroke="#B4BCB9" stroke-width="1"/>
-                <path d="M30 720H770" fill="none" stroke="#14181B" stroke-width="1.6"/>
-                <g fill="#14181B">
-                  <path d="M62 720H100V742H62ZM700 720H738V742H700Z"/>
-                  <path d="M70 552V720H92V552Z"/>
-                  <path d="M730 552V720H708V552Z"/>
-                  <path d="M70 448L290 552V562L70 458Z M290 448L510 552V562L290 458Z M510 448L730 552V562L510 458Z"/>
-                  <path d="M276 552H304V570H276ZM496 552H524V570H496Z"/>
-                  <path d="M286 570H294V712H286ZM506 570H514V712H506Z"/>
-                  <path d="M92 712H708V720H92Z"/>
-                  <path d="M140 682H220V686H140ZM360 682H440V686H360ZM580 682H660V686H580Z"/>
-                </g>
-                <g fill="none" stroke="#14181B" stroke-width="1.25"><path d="M70 448V552M76 448V552M70 474H76M70 500H76M70 526H76M290 448V552M296 448V552M290 474H296M290 500H296M290 526H296M510 448V552M516 448V552M510 474H516M510 500H516M510 526H516"/></g>
-                <g fill="none" stroke="#14181B" stroke-width="2"><path d="M148 686V712M212 686V712M368 686V712M432 686V712M588 686V712M652 686V712"/></g>
-                <g fill="none" stroke="#475052" stroke-width="1"><path d="M170 676H190V682H170ZM390 676H410V682H390ZM610 676H630V682H610Z"/></g>
-                <path d="M73 500L140 676M73 500L220 676M293 500L360 676M293 500L440 676M513 500L580 676M513 500L660 676" fill="none" stroke="#475052" stroke-width="1" stroke-linecap="round" stroke-dasharray="1 6"/>
-                <g fill="none" stroke="#B5541C" stroke-linecap="round" stroke-width="1.5">
-                  <path d="M790 482.8L640 509.5"/>
-                  <path d="M790 398.1L350.2 476.5"/>
-                  <path d="M790 359L130.2 476.5"/>
-                </g>
-                <g fill="none" stroke="#475052" stroke-width="1"><path d="M70 790H730M70 782V798M290 782V798M510 782V798M730 782V798"/><path d="M64 796L76 784M284 796L296 784M504 796L516 784M724 796L736 784" stroke-width="1.5"/><path d="M78 440L74 470" stroke-width="0.9"/></g>
-                <g fill="none" stroke="#14181B" stroke-width="1.25"><path d="M48 936H128M48 928V944M88 931V941M128 928V944"/></g>
-                <text x="142" y="943" font-family="IBM Plex Mono, monospace" font-size="22" fill="#475052">2 m</text>
-                <g font-family="IBM Plex Mono, monospace" font-size="22" fill="#475052" letter-spacing="0.4">
-                  <text x="48" y="84" fill="#14181B">ANNAT STREET READING ROOM, SECTION</text>
-                  <text x="760" y="332" text-anchor="end" fill="#14181B">12:11 · 10.1°</text>
-                  <text x="96" y="432" font-size="18">NORTH GLAZING</text>
-                  <text x="180" y="816" text-anchor="middle">5.5 m</text>
-                  <text x="400" y="816" text-anchor="middle">5.5 m</text>
-                  <text x="620" y="816" text-anchor="middle">5.5 m</text>
-                  <text x="30" y="706" font-size="18">N</text>
-                  <text x="770" y="706" font-size="18" text-anchor="end">S</text>
-                </g>
-              </svg>
-              <!-- ASSET: project photo, 4:5, 1600px -->
-            </figure>
-            <div class="project__text">
-              <h3 class="project__name" id="annat-street-title">Annat Street Reading Room</h3>
-              <dl class="project__data">
-                <div><dt>Place</dt><dd>Dundee, <span class="mono">56.5°N</span></dd></div>
-                <div><dt>Year</dt><dd>Completed <span class="mono">2024</span></dd></div>
-                <div><dt>Area</dt><dd><span class="mono">610 m²</span></dd></div>
-                <div><dt>Materials</dt><dd>Brick, steel sawtooth roof, oak tables</dd></div>
-                <div><dt>Sun</dt><dd>Noon sun <span class="mono">10.1°</span> in December; the tables take north sky only</dd></div>
-              </dl>
-              <p>An extension to a brick branch library, built for reading rather than browsing. The sawtooth roof turns every pane of glass to the north and every solid pitch to the south, so the light on the tables is the same at 10:00 as at 16:00 and no page ever has a sunbeam across it.</p>
-            </div>
-          </article>
-
+      <article class="project" id="skerrie-house" data-project="skerrie-house" aria-labelledby="skerrie-house-title">
+        <figure class="project__image">
+          <img src="assets/img/house-1672.webp" srcset="assets/img/house-960.webp 960w, assets/img/house-1672.webp 1672w" sizes="(min-width: 64rem) 66vw, 100vw" width="1672" height="941" alt="Skerrie House at dusk from the end of its stone path: a long, low charred-larch house with one large lit window, a drystone wall on the left and the sea on the horizon." loading="lazy" decoding="async">
+        </figure>
+        <div class="project__text">
+          <div class="project__intro">
+            <h3 class="project__name" id="skerrie-house-title">Skerrie House</h3>
+            <p>The workroom and the table share one window. The loom stands at one end of it, under a larch ceiling. Outside, the boards are charred, and the concrete base holds them clear of the wet ground.</p>
+          </div>
+          <dl class="project__data">
+            <div><dt>Place</dt><dd>Shetland, <span class="mono">60.2°N</span></dd></div>
+            <div><dt>Year</dt><dd>In construction, <span class="mono">2025</span></dd></div>
+            <div><dt>Area</dt><dd><span class="mono">96 m²</span></dd></div>
+            <div><dt>Materials</dt><dd>Charred larch boards, concrete base, larch ceiling</dd></div>
+            <div><dt>Sun</dt><dd><span class="mono">6.4°</span> at <span class="mono">12:03</span> on 21 December, up for <span class="mono">5 h 46 m</span></dd></div>
+          </dl>
         </div>
-      </div>
+      </article>
+
+      <article class="project" id="kettleness" data-project="kettleness" aria-labelledby="kettleness-title">
+        <figure class="project__image">
+          <img src="assets/img/kettleness-1600.webp" srcset="assets/img/kettleness-900.webp 900w, assets/img/kettleness-1600.webp 1600w" sizes="(min-width: 64rem) 66vw, 100vw" width="1600" height="1067" alt="Kettleness Ferry Shelter on the coast: an open larch-framed room with a long bench, a band of clerestory glass under a mono-pitch roof, and low sun across the back wall." loading="lazy" decoding="async">
+        </figure>
+        <div class="project__text">
+          <div class="project__intro">
+            <h3 class="project__name" id="kettleness-title">Kettleness Ferry Shelter</h3>
+            <p>A room for people waiting on a winter ferry: three rendered walls, an open front and one long bench. A strip of glass above the larch lintel lets the sky in under the roof, and the low afternoon sun lays a band of light along the back wall.</p>
+          </div>
+          <dl class="project__data">
+            <div><dt>Place</dt><dd>Caithness coast, <span class="mono">58.5°N</span></dd></div>
+            <div><dt>Year</dt><dd>Completed <span class="mono">2023</span></dd></div>
+            <div><dt>Area</dt><dd><span class="mono">42 m²</span></dd></div>
+            <div><dt>Materials</dt><dd>Larch frame, lime render, a glazed strip under the roof</dd></div>
+            <div><dt>Sun</dt><dd>Direct sun on the bench for <span class="mono">2 h 50 m</span> on 21 December</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <article class="project" id="annat-street" data-project="annat-street" aria-labelledby="annat-street-title">
+        <figure class="project__image">
+          <img src="assets/img/annat-street-1600.webp" srcset="assets/img/annat-street-900.webp 900w, assets/img/annat-street-1600.webp 1600w" sizes="(min-width: 64rem) 66vw, 100vw" width="1600" height="1067" alt="Inside the Annat Street Reading Room: a brick hall under a sawtooth roof whose tall glazing faces bare trees, with long oak tables, reading lamps and low bookcases." loading="lazy" decoding="async">
+        </figure>
+        <div class="project__text">
+          <div class="project__intro">
+            <h3 class="project__name" id="annat-street-title">Annat Street Reading Room</h3>
+            <p>An extension to a brick branch library, built for reading rather than browsing. Each tooth of the steel roof is glazed on its north side only, so no sunbeam crosses a page. By the middle of a December afternoon the oak tables need their lamps.</p>
+          </div>
+          <dl class="project__data">
+            <div><dt>Place</dt><dd>Dundee, <span class="mono">56.5°N</span></dd></div>
+            <div><dt>Year</dt><dd>Completed <span class="mono">2024</span></dd></div>
+            <div><dt>Area</dt><dd><span class="mono">610 m²</span></dd></div>
+            <div><dt>Materials</dt><dd>Pale brick, dark steel sawtooth roof, oak tables</dd></div>
+            <div><dt>Sun</dt><dd>Noon sun <span class="mono">10.1°</span> on 21 December, none of it through the roof glass</dd></div>
+          </dl>
+        </div>
+      </article>
     </section>
 
-    <!-- (3) METHOD. Native scroll from here down (data-lenis-prevent-wheel). Numbers are kept: the order is the method. -->
-    <section class="method" id="method" aria-labelledby="method-title" data-lenis-prevent-wheel>
-      <div class="grid">
+    <!-- (3) METHOD. Numbered because the order is the method. -->
+    <section class="method" id="method" aria-labelledby="method-title" tabindex="-1">
+      <div class="wrap">
         <h2 class="h2" id="method-title">Four steps, in this order.</h2>
         <ol class="method__steps">
           <li class="method__step">
             <h3>Survey the sun</h3>
             <p>We go to the site in December, or as near to it as the job allows, and stand where the main room will be at noon. We write down what the sun has to clear: a ridge, a neighbour's gable, a row of sycamores that will be bare by then anyway.</p>
-            <p class="margin-note mono" aria-label="Margin note">56.0°N · 21 DEC · NOON 10.6°</p>
+            <p class="margin-note mono">56.0°N · 21 DEC · NOON 10.6°</p>
           </li>
           <li class="method__step">
             <h3>Cut the section</h3>
             <p>Before any plan, we draw one section through the room that matters, with the December noon line on it and the June line above. Most of the decisions about window head, sill height and roof pitch are made on that one sheet.</p>
-            <p class="margin-note mono" aria-label="Margin note">1:50 · DEC 10.6° · JUN 57.4°</p>
+            <p class="margin-note mono">1:50 · DEC 10.6° · JUN 57.4°</p>
           </li>
           <li class="method__step">
             <h3>Build the card model</h3>
             <p>A white card model at 1:50, no colour, no trees. It goes under a lamp set to the site's latitude and we photograph it on the hour from first light to last. If a room is dark at 11:00 in the model, it will be dark at 11:00 in the house.</p>
-            <p class="margin-note mono" aria-label="Margin note">1:50 · 1 MM AND 2 MM BOARD</p>
+            <p class="margin-note mono">1:50 · 1 MM AND 2 MM BOARD</p>
           </li>
           <li class="method__step">
             <h3>Build the building</h3>
             <p>The model goes to site and lives on a shelf in the cabin. When a builder asks whether a sill can come up 100&nbsp;mm, we put the lamp on the model and look at the floor before we answer.</p>
-            <p class="margin-note mono" aria-label="Margin note">SILL +100 MM · CHECK UNDER LAMP</p>
+            <p class="margin-note mono">SILL +100 MM · CHECK UNDER LAMP</p>
           </li>
         </ol>
       </div>
     </section>
 
     <!-- (4) PRACTICE -->
-    <section class="practice" id="practice" aria-labelledby="practice-title" data-lenis-prevent-wheel>
-      <div class="grid">
+    <section class="practice" id="practice" aria-labelledby="practice-title" tabindex="-1">
+      <div class="wrap">
         <h2 class="h2" id="practice-title">Nine people in Leith.</h2>
-        <p class="practice__text">Founded 2014 by Tamsin Ord and Benedikt Lisle. Nine people. A ground-floor studio on a street in Leith that gets direct sun from 10:50 to 13:20 in December, which is how we know. We work in Scotland, mostly north of the Tay, and mostly small: houses, shelters, one library. We take on four or five projects a year and draw every one of them by hand first.</p>
+        <p class="practice__text">Tamsin Ord and Benedikt Lisle founded the practice in 2014. Our studio is a ground floor in Leith that gets direct sun from <span class="mono">10:50</span> to <span class="mono">13:20</span> in December. We build in Scotland, mostly north of the Tay and mostly small: houses, shelters, one library. We take on four or five projects a year and draw each one by hand first.</p>
       </div>
     </section>
 
     <!-- (5) CONTACT -->
-    <section class="contact" id="contact" aria-labelledby="contact-title" data-lenis-prevent-wheel>
-      <div class="grid">
+    <section class="contact" id="contact" aria-labelledby="contact-title" tabindex="-1">
+      <div class="wrap">
         <h2 class="h2" id="contact-title">Send us your site's postcode and the window you sit by in winter.</h2>
         <div class="contact__details">
           <p><a class="contact__email" href="mailto:studio@ord-lisle.example">studio@ord-lisle.example</a></p>
-          <p>We reply within a week, usually with a question about trees.</p>
+          <p class="contact__reply">We reply within a week, usually with a question about trees.</p>
           <address>Leith, Edinburgh</address>
         </div>
       </div>
@@ -382,15 +228,16 @@
 
   </main>
 
-  <!-- (6) FOOTER -->
-  <footer class="site-footer" id="site-footer" data-lenis-prevent-wheel>
-    <div class="grid">
+  <!-- (6) FOOTER. The fiction sentence must never be removed. -->
+  <footer class="site-footer" id="site-footer">
+    <div class="wrap">
       <p class="site-footer__fiction">Ord &amp; Lisle is a fictional practice. The people, projects and drawings here were invented for a design study.</p>
+      <p class="site-footer__fiction">The pictures of the three buildings, including the moving sequence at the top of the page, are AI-generated. None of these buildings exists.</p>
       <p class="site-footer__credits">Set in Newsreader by Production Type, Hanken Grotesk by Alfredo Marco Pradil and IBM Plex Mono by Mike Abbink and Bold Monday for IBM, all through Google Fonts.</p>
     </div>
   </footer>
 
-  <!-- Classic scripts: pinned CDN builds. Each exposes a global (Lenis, gsap, ScrollTrigger). script.js must check they exist. -->
+  <!-- Classic scripts: pinned CDN builds. Each exposes a global (Lenis, gsap, ScrollTrigger). script.js checks they exist. -->
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js" defer></script>

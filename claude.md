@@ -1,215 +1,100 @@
 # Ord & Lisle, Architects: build notes for every agent
 
-Read this whole file before touching anything. Then read the latest entries in `WORKLOG.md`.
+Read this whole file before touching anything, then the latest entries in `WORKLOG.md`.
 
-**Every agent must append an entry to `WORKLOG.md` when it finishes (latest entry first):** who (model + phase), what changed (files), why, decisions made and rejected, test status. No entry, not done.
+**Every agent appends an entry to `WORKLOG.md` when it finishes (newest first):** who (model + phase), what changed (files), why, decisions made and rejected, test status. No entry, not done.
+
+Rewritten 2026-12-15 (Opus 5.5, sequence rebuild). The three.js sun study, live readout, SVG drawings, horizontal Work track and their contracts are gone for good; the old text is in git (commit 488e381) and WORKLOG Entries 1 to 12.
 
 ---
 
 ## 1. Purpose and the fiction rule
 
-A one-page static website for a fictional architecture practice. Its job is to let a visitor browse three projects and judge the practice's taste and capability.
+A one-page static website for a fictional architecture practice: a scroll-driven film of Skerrie House at the top, then three projects, method, practice, contact.
 
-**Everything is invented**: the firm, its two founders, the nine staff, the three projects, the drawings. The user explicitly granted fictional freedom, which supersedes PRODUCT.md's "never invent firm facts / do not fabricate". The footer states plainly that the practice is fictional; that sentence must never be removed. Even inside the fiction: no invented testimonials, awards, press, client quotes or stats bands.
+**Everything is invented**: the firm, its two founders, the nine staff, the three projects, the pictures. The user granted fictional freedom (supersedes PRODUCT.md's "never invent firm facts"). The footer states that the practice is fictional and that the images are AI-generated; the sentence "Ord & Lisle is a fictional practice. The people, projects and drawings here were invented for a design study." must never be removed. Even inside the fiction: no invented testimonials, awards, press, client quotes or stats bands.
 
 - Firm: **Ord & Lisle, Architects**. Nine people. Leith, Edinburgh. Founded 2014 by Tamsin Ord and Benedikt Lisle.
-- Position: **"Architecture for a low sun."** At 56°N the December noon sun is about 10.6° up. Every building starts with a sun study and one section drawing.
-- Email `studio@ord-lisle.example` (reserved .example domain, never a real one). Address: "Leith, Edinburgh" only.
+- Position: **"Architecture for a low sun."** At 56°N the December noon sun is about 10.6° up.
+- Email `studio@ord-lisle.example` (reserved domain). Address: "Leith, Edinburgh" only.
 
-### Facts already used in copy (keep consistent; all computed, not guessed)
+### Facts used in copy (keep consistent; computed, not guessed)
 
-| Item | Value | Note |
+| Item | Value |
+|---|---|
+| Dec 21 noon altitude, 56°N | 10.6° (90 − 56 − 23.44) |
+| June noon altitude, 56°N | 57.4° |
+| Skerrie House | Shetland, 60.2°N, in construction 2025, 96 m², long single storey, vertical charred larch, pale concrete base, single-slope dark roof, one three-pane window, larch ceiling; one-bed house for a weaver, loom at the window. Noon 6.4° at 12:03 on 21 Dec, day 5 h 46 m |
+| Kettleness Ferry Shelter | Caithness coast, 58.5°N, 2023, 42 m², larch frame + lime render, glazed strip under the roof, open front, one long bench. Bench sun 2 h 50 m on 21 Dec. No compass bearing in copy |
+| Annat Street Reading Room | Dundee, 56.5°N, 2024, 610 m², pale brick, dark steel sawtooth roof glazed on the north side of each tooth, oak tables. December noon 10.1°. Do not say the light is the same all day (December is dark by about 15:40) |
+| Studio sun | direct sun 10:50–13:20 in December |
+
+## 2. Copy voice
+
+Plain, exact, a little dry. Every sentence names a physical thing: a window, an hour, a material, an angle. Banned: "crafting spaces", "timeless", "bespoke", lorem ipsum, emoji, testimonials, stats bands, card grids, glass/blur, gradient text, eyebrow kickers above headings, decorative section numbers (Method is numbered because the order is the method), Unicode-glyph icons.
+
+## 3. Look
+
+Copy must match the pictures in `assets/source/`; do not claim directions or materials they contradict.
+
+Dark palette A: `--ground #12171B`, `--panel #232B31`, `--secondary #9DA9AE`, `--text #E9ECEA`, `--accent #F0A65A` (focus ring, link hover, loading line; 9.1:1 on ground, so it may also be text), `--rule #34404A`. Newsreader (display, headings), Hanken Grotesk (body, UI), IBM Plex Mono for measurements only (`.mono`, tabular numerals). Premium architectural portfolio; minimal navigation (wordmark + Work, Practice, Contact). No live sun readout.
+
+## 4. Files
+
+| File | Owner | Notes |
 |---|---|---|
-| Studio latitude | 56.0°N (scene uses 55.95°) | Leith |
-| Dec 21 noon altitude, 56°N | 10.6° | 90 − 56 − 23.44 |
-| Dec 21 solar noon, Leith | 12:11 GMT | lon −3.2°, equation of time ≈ +1.7 min |
-| Readout default | `21 DEC · 56.0°N · 11:42 · SUN 10.4°` | 11:42 gives ≈10.3–10.4° |
-| Sunrise / sunset, Leith, Dec 21 | 08:42 / 15:40, bearings 135° / 225° | sun-study time range |
-| June noon altitude, 56°N | 57.4° | Method step 2 |
-| Skerrie House | Shetland, 60.2°N, in construction 2025, 96 m², stone + zinc + larch lining, weaver's one-bed house. Noon 6.4° at 12:03, day 5 h 46 m | 1 h 12 m shorter day than Leith |
-| Kettleness Ferry Shelter | Caithness coast, 58.5°N, 2023, 42 m², larch frame + lime render. Clerestory aimed at bearing 205°, 14:00 sun 5° up. Bench sun 2 h 50 m on Dec 21 | |
-| Annat Street Reading Room | Dundee, 56.5°N, 2024, 610 m², brick + steel sawtooth roof + oak. December noon 10.1°; north light only on tables | library extension |
-| Studio sun | direct sun 10:50–13:20 in December | Practice paragraph |
+| `index.html` | structure + hooks (Opus); copy and layout polish (Sonnet) | |
+| `style.css` | 1–6 foundations, 7 sequence, 8–11 page below (layout pass done, WORKLOG 14) | |
+| `script.js` | Opus (player, scroll system). Change only with this contract in mind | |
+| `assets/sequence/frame-0001…0145.webp` | 1284×724, 7.3 MB | desktop/landscape set (watermarks patched, WORKLOG 12) |
+| `assets/sequence-mobile/` | 960×724 centre crop, 5.0 MB | narrow/portrait set |
+| `assets/img/*.webp` | web copies of the PNG stills (house, house-end, kettleness, annat-street; two widths each) | made with FFmpeg from `assets/source/` |
+| `assets/source/` | originals (PNG stills, `house.mp4`). **Never modify.** | |
+| `tests/`, `playwright.config.ts` | Haiku only. Tests are written for the old three.js page and are obsolete | |
 
----
+Libraries from pinned jsDelivr URLs: `lenis@1.3.30` (css + js), `gsap@3.15.1` + ScrollTrigger. No three.js, no importmap, no new dependencies. `node_modules/` holds local reference copies only.
 
-## 2. File map
-
-| File | Owner | State |
-|---|---|---|
-| `index.html` | Opus (copy, structure) | complete, final copy. SVG placeholders marked `<!-- SVG: ... (Sonnet phase) -->` |
-| `style.css` | Opus foundations (sections 1–6); Sonnet sections 7–11 | complete |
-| `script.js` | Opus (3D engine, Spring, Solar, Scroll driver); Sonnet (Captions, Readout, WorkTrack, Poses) | stubs + hook list |
-| `claude.md` | everyone may append; do not delete contracts without noting it in WORKLOG | this file |
-| `WORKLOG.md` | everyone appends, newest first | |
-| `PRODUCT.md` | read-only context (partly superseded, see section 1) | |
-| `playwright.config.ts`, `tests/` | Haiku (tests). Others: do not touch | `tests/` does not exist yet |
-| `package.json` | devDeps: @playwright/test; gsap and lenis are installed locally only as reference, the page loads them from CDN | |
-
-### DOM hooks (index.html)
+## 5. DOM hooks (keep these; Sonnet may restyle freely around them)
 
 | Hook | What it is |
 |---|---|
-| `#site-header` | fixed 64px header (+ safe-area-inset-top) |
-| `#readout` | live readout `<p aria-live="off">` |
-| `[data-readout-site]` | wrapper for date + lat (hidden below 800px; whole readout hidden below 600px) |
-| `[data-readout-date]`, `[data-readout-lat]`, `[data-readout-time]`, `[data-readout-alt]` | readout fields; write textContent only when the string changes |
-| `#main` | `<main tabindex="-1">`, skip-link target |
-| `#top` | anchor at the top of the sun study (wordmark link) |
-| `#sun-study` | tall section. `data-state="loading|live|fallback|reduced"` (starts `loading`) |
-| `#sun-stage` | sticky 100svh stage |
-| `#sun-figure` | stacking box for poster + canvas |
-| `#sun-poster` | inline SVG poster, `viewBox="0 0 1600 900"`, `preserveAspectRatio="xMidYMid slice"` |
-| `[data-poster-status]` | `<text>` "Loading model" in the poster; hide on `live`, replace with nothing on `fallback` |
-| `#sun-canvas` | WebGL canvas, `aria-hidden="true"` |
-| `#hero`, `#hero-title` | hero block and H1 |
-| `#sun-study-desc` | sr-only sentence; section `aria-describedby` points to it |
-| `#sun-captions` > `[data-caption]` | `dawn`, `noon`, `section`, `dusk`; each has `data-p-from` / `data-p-to` |
-| `#sun-poses` > `[data-pose]` | reduced motion only; `0900`, `1100`, `section`, `1500`; `aria-pressed`; group `[hidden]` by default |
-| `#work`, `#work-title` | Work section |
-| `[data-project-link]` | project index anchors (value = project id) |
-| `#work-pin` | sticky frame for the desktop track |
-| `#work-track` | flex row of panels |
-| `[data-project]` | `<article>`s with ids `skerrie-house`, `kettleness`, `annat-street` |
-| `.project__drawing` | figure holding the 4:5 SVG slot and the `<!-- ASSET: project photo, 4:5, 1600px -->` comment |
-| `.project__data` | `<dl>` with five rows: Place, Year, Area, Materials, Sun |
-| `#method`, `#practice`, `#contact` | native-scroll sections, carry `data-lenis-prevent-wheel` |
-| `.margin-note` | mono margin note in each method step |
-| `#site-footer` | footer, carries `data-lenis-prevent-wheel` |
+| `html[data-seq]` | `motion` (pinned sequence) or `static` (stills, no pin). Set by the inline head script before first paint, corrected by script.js; no attribute = no JS = static |
+| `#site-header`, `[data-over="sequence|page"]` | fixed header; transparent over the picture, solid after (motion mode); always solid in static mode |
+| `#sequence` (`.seq`) | the film section. `data-state="idle|loading|ready"` (frame loading), `data-canvas="off|on"` (canvas holds a drawn frame) |
+| `#top` | anchor at the top of the sequence (wordmark link) |
+| `#seq-stage` (`.seq__stage`) | sticky 100svh stage in motion mode |
+| `#seq-media` (`.seq__media`) | picture box: full stage on wide screens, top box (`--seq-media-h`) on narrow/portrait |
+| `#seq-poster` (`.seq__poster`) | `<img>` of frame 1 inside a `<picture>` (mobile source for the narrow query); LCP element and still 1 |
+| `#seq-canvas` | the canvas, `aria-hidden` |
+| `#seq-progress` | thin loading line (`--seq-loaded` 0..1) |
+| `#seq-desc` | sr-only description; the section's `aria-describedby` |
+| `[data-beat]` | the four text beats `intro`, `house`, `window`, `arrive`. `data-show="a b c d"`: fade in over progress a→b, fade out over c→d (`0 0` = visible from the start, `1 1` = stays) |
+| `.seq__still[data-still]` | stills 2 and 3 (frames 100 and 145), shown only in static mode |
+| `#work`, `#method`, `#practice`, `#contact` | sections, `tabindex="-1"` so header links can move focus |
+| `[data-project]` | the three `<article>`s: `skerrie-house`, `kettleness`, `annat-street` |
+| `#site-footer` | footer with the fiction and AI-image sentences |
 
-Script order at the end of body: lenis.min.js, gsap.min.js, ScrollTrigger.min.js (all `defer`), then `<script type="module" src="script.js">`. Deferred classic scripts and module scripts run in document order, so the globals exist when script.js runs, unless the CDN failed: always check `window.Lenis`, `window.gsap`, `window.ScrollTrigger` and degrade to native scroll.
+Layout of the beats: on wide landscape the intro is a full-height flex column (H1 on one line in the sky above the roof, lede low over the grass); narrow/portrait puts all text under the picture; `max-height: 32rem` landscape has smaller type and a stronger scrim. Text over the picture must stay at 4.5:1.
 
----
+## 6. Player and scroll contract (script.js)
 
-## 3. Tokens
+- **Config in one place**: `CONFIG` at the top of script.js (frame dirs and sizes per set, count, number padding, prefix/extension, focal point, load steps, concurrency, decode window, blending). `CONFIG.mobileQuery` = `(max-width: 47.99rem), (orientation: portrait)` must match the `<picture>` sources and the narrow layout queries in style.css.
+- **One frame driver**: `new Lenis({ autoRaf:false })`; `lenis.on('scroll', ScrollTrigger.update)`; `gsap.ticker.add(tick)` where tick = `lenis.raf(time*1000)` then `player.update(st.progress)`; `gsap.ticker.lagSmoothing(0)`. Lenis is the only smoothing system: beats use `scrub: true` (no numeric scrub), never CSS `scroll-behavior: smooth`.
+- **Pinning** is CSS `position: sticky` (`.seq` is `100svh + --seq-run`, 500svh by default). ScrollTrigger only measures progress (`start: 'top top', end: 'bottom bottom'`). Do not add a second pinned section.
+- **Loading**: the `<img>` poster paints frame 1 first. Frames are fetched as Blobs: every 8th first (high priority), then the decode window around the position, then every 4th, 2nd, 1st, nearest first, ahead weighted over behind. All compressed frames stay in memory (7.3 MB); only a window is decoded to `ImageBitmap` (12 ahead, 6 behind in the scroll direction, plus every 8th frame as fallback, about 35 bitmaps ≈ 130 MB desktop); evicted bitmaps are `close()`d. If the wanted frame is not decoded, the nearest decoded one is drawn; nothing ever blanks (canvas stays hidden until it holds a frame).
+- **Drawing**: only when the quantised position changes (frame index × 12 blend levels) or a nearer frame finishes decoding. Neighbouring frames are cross-blended for in-between positions (checked by eye at 50%: no visible ghosting). No allocations or layout reads per frame.
+- **Canvas**: cover fit with `CONFIG.focus` (object-position semantics, same as the poster's `object-position`). Backing store = min(css × DPR, source pixels in the crop), so never more than the 724 px source; the compositor upscales. Sized by a ResizeObserver that redraws in the same callback. svh units keep mobile URL-bar changes from resizing anything; `ScrollTrigger.config({ ignoreMobileResize: true })`.
+- **Modes**: motion needs Lenis + gsap + ScrollTrigger + createImageBitmap and no reduced-motion preference. Reduced motion toggles live (`keepPlace` holds the reader's section across the switch; inside the sequence it maps to the nearest still, frames 1/100/145, and back); static mode destroys Lenis, triggers, bitmaps and fetches. If script.js never boots, the head script falls back to static after 8 s. Test hook: `window.__seqForceStatic(true|false)` runs the same path as a reduced-motion change. `window.__seq` exposes `{ player, lenis, st, config }` and `player.stats` for measurement.
+- **Navigation**: in-page links go through `lenis.scrollTo` (honours `scroll-padding-top`) and then move focus to the target (`tabindex="-1"`). Keyboard focus inside a faded beat scrolls to where that beat is fully shown.
 
-| Token | Value | Use |
-|---|---|---|
-| `--paper` | `#E3E6E4` | page ground, theme-color |
-| `--paper-2` | `#D4D9D6` | drawing slot ground, scrollbar track |
-| `--ink` | `#14181B` | text, section poché in 3D |
-| `--graphite` | `#475052` | secondary text, edge lines, labels |
-| `--rule` | `#B4BCB9` | hairlines, underline colour at rest |
-| `--sun` | `#B5541C` | **only accent**: sun lines, readout dot, focus ring, link hover |
-| `--shadow` | `#3A4756` | 3D shadow tint and dusk sky only, never UI |
-| `--card` | `#F3F4F2` | 3D card material, poster model fill |
-| `--ease-out` | `cubic-bezier(0.23,1,0.32,1)` | entrances, hovers |
-| `--ease-in-out` | `cubic-bezier(0.77,0,0.175,1)` | on-screen moves |
-| `--dur-fast` / `--dur-base` / `--dur-canvas-fade` | 160 / 240 / 400 ms | |
+## 7. How to run
 
-Spacing scale: 4, 8, 12, 16, 24, 32, 48, 72, 112, 160 (`--s-*`). Grid: 12 columns, max 1440px, margins `clamp(20px,4vw,64px)`, gutter 24px (`.grid`).
+- Serve: `python -m http.server 4173` in the project folder (or the `site` entry in `.claude/launch.json`), open http://localhost:4173.
+- Measure in a visible Browser pane only: a hidden pane throttles rAF to 30 fps with 400+ ms stalls.
 
-Palette changed 2026-12-15 from warm cream (#EEEBE4) to a cool mineral ground (tracing paper / lime-wash grey); the old cream was flagged as a stock default. Contrast (measured): `--ink` on `--paper` 14.2:1; `--graphite` on `--paper` 6.6:1, on `--paper-2` 5.8:1 (body-safe); `--paper` on `--shadow` (dusk caption) 7.5:1. `--sun` on `--paper` is **3.93:1**, under AA for text: use it for lines, the readout dot, the focus ring (non-text, needs 3:1) and the link-hover underline. Never set text in `--sun`.
+## 8. Open questions
 
-## 4. Type stack
-
-- **Newsreader** (variable, opsz 6–72, wght 300–600): display, h2, h3, wordmark. `font-optical-sizing:auto`.
-- **Hanken Grotesk** (wght 400–700): body and UI.
-- **IBM Plex Mono** (400, 500): measurements only (sun angle, time, m², coordinates, scales) with `font-variant-numeric: tabular-nums`. Never as "technical" decoration.
-- Scale: display `clamp(3.25rem,8.5vw,6rem)`, tracking −0.025em, `text-wrap:balance`; h2 `clamp(2.25rem,4.2vw,3.5rem)`; body 1.0625rem/1.55 at 66ch; mono 0.8125rem.
-- Fallback `@font-face` blocks (Georgia, Arial, Courier New) carry size-adjust / ascent / descent overrides. **The values are first-pass estimates**; verify the swap with the fix-layout-shift skill and tune.
-
----
-
-## 5. Scroll tech contract
-
-Lenis 1.3.30 applies ONLY on the sun study and the Work track; Method / Practice / Contact / Footer carry `data-lenis-prevent-wheel` so they scroll natively. GSAP 3.15.1 + ScrollTrigger handle DOM motion only (Work track scrub, caption crossfades, hero exit); the 3D scene uses its own critically damped spring (damping ratio 1.0) on `p` and never uses GSAP.
-
-ONE frame driver: `new Lenis({ autoRaf:false })`; `gsap.ticker.add(t => lenis.raf(t * 1000))`; `lenis.on('scroll', ScrollTrigger.update)`; `gsap.ticker.lagSmoothing(0)`; the 3D render runs from that same ticker AFTER `lenis.raf`. `lenis.css` is linked in the head; do not override html/body height.
-
-Pinning is CSS `position: sticky` with `overflow: clip` (never `hidden`) on ancestors. No layout reads in scroll callbacks: cache section tops/heights and track width with ResizeObserver; derive pinned positions from `Math.round(lenis.scroll)`.
-
-Libraries load from pinned jsDelivr URLs: three@0.169.0 via the importmap (`three`, `three/addons/`) and dynamic `import()` only, so a CDN failure never breaks the page; `lenis@1.3.30` css + js; `gsap@3.15.1` + ScrollTrigger. Do not float versions.
-
-Caveat to verify in phase 2: `data-lenis-prevent-wheel` makes Lenis ignore wheel events inside those sections; the browser scrolls the window natively and Lenis resyncs from the native scroll event. Check that crossing the Work/Method boundary in both directions has no jump, and that `lenis.scrollTo('#contact')` from the header still works.
-
-### Sun-study progress `p` (0..1 across the pinned section)
-
-| p | Sun / time | Camera | DOM |
-|---|---|---|---|
-| 0.00–0.15 | dawn, 08:42 onward, sun just up at 135° | wide three-quarter aerial | hero text fully gone by 0.08; `dawn` caption 0.08–0.15 |
-| 0.15–0.50 | sun climbs through 12:11 (10.6°) | orbits about 35° on a CatmullRom path | `noon` caption |
-| 0.50–0.78 | afternoon | clipping plane sweeps the house; cut filled with BackSide MeshBasicMaterial in `--ink` (poché); push to eye level | `section` caption |
-| 0.78–1.00 | dusk to 15:40, sun sets at 225° | pull back | clear colour lerps to `--shadow`; windows emissive warm; `dusk` caption |
-
-Sun time is linear in p: 08:42 → 15:40. Position from standard solar formulas, lat 55.95°, declination −23.44°, hour angle from 12:11 local solar noon. (Open question 1: Skerrie is at 60.2°N; the copy handles this honestly by saying the model is lit for 56°N and the real site's day is 1 h 12 m shorter. Do not change the latitude without changing the dusk caption.)
-
-### Spring (3D only)
-
-Critically damped: damping ratio ζ = 1.0, response 0.45 s, mass 1. ω = 2π / 0.45 ≈ 13.96; k = ω² ≈ 195; c = 2ω ≈ 27.9. Integrate semi-implicit Euler (`v += (k*(target − x) − c*v) * dt; x += v * dt`), dt clamped to 1/30. Settled when |target − x| < 1e-4 and |v| < 1e-4; stop rendering while settled.
-
-### 3D scene (phase 2, Opus)
-
-Skerrie House as a procedural white card model: MeshStandardMaterial `#F3F4F2`, graphite EdgesGeometry lines; long gabled stone bar + lower zinc lean-to on the south side; plinth with stepped contours; drystone wall via InstancedMesh boxes; one DirectionalLight with PCFSoft shadows (2048 desktop, 1024 mobile) + HemisphereLight fill; shadow tint toward `--shadow`.
-
-### Perf budgets
-
-- DPR cap `min(devicePixelRatio, 1.75)`, 1.5 on coarse pointers.
-- Adaptive governor: if the median frame time over 30 frames exceeds 20 ms, step DPR down by 0.25 (floor 1.0), then drop the shadow map one size.
-- Render only while `#sun-study` intersects the viewport (IntersectionObserver) and the spring is not settled.
-- three.js loaded only after first paint; poster is LCP. Target CLS 0 (poster reserves the stage, readout fixed width, tabular numerals).
-- JS main-thread work in scroll callbacks: no layout reads, no allocations per frame.
-
-### Reduced motion and fallback contract
-
-- `prefers-reduced-motion: reduce`: Lenis `respectReducedMotion` default on; `#sun-study[data-state="reduced"]`; sticky off; one still frame; `#sun-poses` unhidden with buttons 09:00, 11:00, Section, 15:00 (11:00 pressed by default); captions shown as a static list; no Work-track scrub (scroll-snap row at all widths).
-- Poster SVG paints first; canvas fades in over 400 ms after its first rendered frame (`data-state="live"`).
-- No WebGL, `import()` failure, or 8 s timeout: `data-state="fallback"`; poster + static caption list remain; poster status text is removed.
-- Lenis/GSAP missing: native scroll, captions static, Work track uses scroll-snap row.
-
----
-
-## 6. Copy voice
-
-Plain, exact, a little dry. Every sentence names a physical thing: a window, an hour, a material, an angle. Numbers are real computations (see the facts table).
-
-Banned: "crafting spaces", "timeless", "bespoke", lorem ipsum, emoji, invented testimonials, stats band, card grids, glass/blur, gradient text, eyebrow kickers above headings, decorative section numbers (the Method list is numbered because the order is the method). No icons from Unicode glyphs. No new claims (awards, press, clients) without the user asking.
-
-Visual world: a white card study model under low sun on a drawing-paper ground. Light theme. One accent (`--sun`).
-
----
-
-## 7. Who owns what
-
-| Phase | Agent | Scope |
-|---|---|---|
-| 1 | Opus 5.5 | foundations: copy, index.html, style.css 1–6, script.js stubs, claude.md, WORKLOG.md (done) |
-| 2a | Opus | script.js: Env, Solar, Spring, Scroll driver, SunScene (3D engine) |
-| 2b | Sonnet | style.css 7–11; the four SVG drawings (poster + three projects); Captions, Readout, WorkTrack, Poses modules in script.js |
-| 3 | Haiku | Playwright tests in `tests/` (hooks exist, no console errors, fallback with three blocked, reduced motion, CLS, mobile scroll-snap) |
-| 4 | Opus | review against this file |
-
-## 8. How to run
-
-- Serve: `python -m http.server 4173` in the project folder, open http://localhost:4173.
-- Tests: `npx playwright test` (set `baseURL: 'http://localhost:4173'` and a `webServer` entry in playwright.config.ts during the Haiku phase; only Haiku edits that file).
-
-## 9. Skills to consult
-
-In `.agents/skills/`: `apple-design` (springs, reduced motion, type), `choreograph` (caption and hero-exit sequencing), `mobile-native` (svh, safe areas, hover gating, scroll-snap row), `fix-layout-shift` (font fallback metrics, poster reservation), `gsap-scrolltrigger`, `gsap-performance`, `animation-performance`, `interrupt-ui`, `review-animations`. Impeccable craft floor: `C:/Users/aarti/.claude/plugins/cache/impeccable/impeccable/4.13.16/skills/impeccable/reference/craft-floor.md`.
-
-## 10. Open questions
-
-1. Latitude: the plan fixes the scene at 55.95° (Leith sun, 08:42–15:40) while Skerrie House is at 60.2°N. Copy currently reconciles it (dusk caption). Confirm with the user or keep.
-2. Readout outside the sun study: freeze on the last study value, or show today's live Leith sun? Default proposal: freeze at the dusk value once past the study.
-3. Header below 600px hides the readout entirely (no room beside the wordmark and three links at 375px). Alternative: move it into the stage corner. Sonnet may propose.
-4. Font fallback metric overrides are estimates; measure.
-5. No real photos exist; `<!-- ASSET -->` comments mark the 4:5 slots.
-
-## 11. WorkTrack notes (Sonnet, 2026-12-15)
-
-- `WorkTrack` (script.js section 8) is an object declared above Boot. Desktop mode = media query `(min-width:64rem) and (pointer:fine) and (prefers-reduced-motion:no-preference)` AND `Scroll.smooth` AND no `.work--native`; switches live. Otherwise the row is native scroll-snap, untouched (no transform, `--work-*` vars removed). `.work--native` is added to `#work` when Lenis/GSAP/ScrollTrigger are missing.
-- No ScrollTrigger and no second frame driver: it subscribes with `Scroll.onFrame`, reads `Scroll.scroll` (already `Math.round(lenis.scroll)`), and writes `--work-x` on `#work-track` only when the rounded px changes. Distance `d = track.offsetWidth - pin.clientWidth` is measured in a ResizeObserver (work, pin, track), written as `--work-distance` on `#work`. Pin start = `work.bottom - pin.clientHeight - d` (the pin is the last in-flow child before the `::after` runway).
-- Active panel = panel centre nearest the pin centre (desktop) or IntersectionObserver at 60% (native row). Sets `.project.is-active` and `aria-current="true"` on the matching `[data-project-link]`.
-- Index links: desktop `lenis.scrollTo(y)` centring the panel, then focus the article; native row scrolls the page to the row and the row sideways. Keyboard focus inside an off-screen panel scrolls it into view (desktop). A `#project` hash on load is honoured on desktop.
-
-## 12. Next phase: Blender-rendered frames (decided 2026-12-15, not started)
-
-The user wants the sun study to look photographic and chose to build the scenes in Blender together with Claude in a later session. Full plan and rationale: WORKLOG.md Entry 5.
-
-Summary for a future chat:
-- Blender and ffmpeg are not installed yet. Ask before any download or install.
-- Build Skerrie House as bpy scripts (suggest a `blender/` folder), match the three.js model's dimensions, use the same solar formula and camera story as the p table.
-- Render 150 to 300 frames to WebP in `frames/` (needs user approval, since the site is otherwise three root files), scrubbed on a canvas by the same Lenis scroll plus spring.
-- Keep the existing three.js scene as fallback, keep reduced-motion stills and pose buttons, keep the readout in sync with the real sun maths.
-- No photographs (user decision). No AI video route unless the user changes their mind; a Higgsfield prompt pack exists in the chat history only.
+1. User review of the Sonnet copy and layout pass (WORKLOG 14).
+2. `tests/` target the removed three.js page; Haiku must rewrite them against section 5.
+3. Font fallback metric overrides are estimates; measure.
+4. Cold-network loading (throttled) has not been measured.

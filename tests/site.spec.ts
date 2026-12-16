@@ -1,497 +1,556 @@
 import { test, expect, type Page } from '@playwright/test';
-import { createHash } from 'node:crypto';
+import * as fs from 'node:fs';
 
-/* Contract source: claude.md sections 2, 5, 11 and WORKLOG.md. Site files are never edited here. */
+/* Contract: claude.md sections 5 and 6. Replaces the obsolete three.js tests.
+   Site files are never edited here. Run with one worker (see playwright.config.ts). */
+
+const SHOTS = 'C:/Users/aarti/AppData/Local/Temp/claude/s/047819291623/scratchpad/shots';
+fs.mkdirSync(SHOTS, { recursive: true });
 
 const VIEWPORTS = [
-  { w: 1440, h: 900 },
-  { w: 1280, h: 720 },
-  { w: 768, h: 1024 },
-  { w: 390, h: 844 },
-  { w: 320, h: 640 },
+  { width: 1440, height: 900 },
+  { width: 1280, height: 720 },
+  { width: 768, height: 1024 },
+  { width: 390, height: 844 },
+  { width: 320, height: 640 },
+  { width: 844, height: 390 },
 ];
 
-const CDN = /cdn\.jsdelivr\.net|unpkg\.com|googleapis\.com|gstatic\.com/;
+const CDN_BLOCK = /cdn\.jsdelivr\.net|fonts\.googleapis\.com|fonts\.gstatic\.com/;
+const CDN_LIBS = [
+  'cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.css',
+  'cdn.jsdelivr.net/npm/lenis@1.3.30/dist/lenis.min.js',
+  'cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js',
+  'cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js',
+];
 
-// Test-only: let toDataURL read WebGL pixels. Does not change the site's own code path.
-const PRESERVE_DRAWING_BUFFER = `(() => {
-  const orig = HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext = function (type, attrs) {
-    if (typeof type === 'string' && type.startsWith('webgl')) {
-      attrs = Object.assign({}, attrs || {}, { preserveDrawingBuffer: true });
-    }
-    return orig.call(this, type, attrs);
-  };
-})();`;
+// Scroll positions (section progress 0..1) at which beats are checked.
+const PROGRESS_POINTS = [0, 0.05, 0.15, 0.22, 0.27, 0.36, 0.46, 0.52, 0.57, 0.66, 0.75, 0.81, 0.87, 0.95, 1];
+const FICTION = 'Ord & Lisle is a fictional practice. The people, projects and drawings here were invented for a design study.';
+const AI_IMAGES = 'The pictures of the three buildings, including the moving sequence at the top of the page, are AI-generated.';
 
-// Records layout-shift entries that were not caused by recent input.
-const CLS_OBSERVER = `(() => {
-  window.__cls = 0;
-  try {
-    new PerformanceObserver((list) => {
-      for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value;
-    }).observe({ type: 'layout-shift', buffered: true });
-  } catch (e) { window.__cls = -1; }
-})();`;
+/* ------------------------------------------------------------------ helpers */
 
-interface Log {
-  console: string[];
-  pageErrors: string[];
-  failed: string[];
-  swiftshader: string[];
-}
+type Watch = { errors: string[]; pageErrors: string[]; failed: string[]; cdn: string[] };
 
-function watch(page: Page): Log {
-  const log: Log = { console: [], pageErrors: [], failed: [], swiftshader: [] };
-  page.on('console', (m) => {
-    if (m.type() === 'error' || m.type() === 'warning') {
-      // Headless swiftshader reports GPU driver stalls for the 3D canvas. They disappear
-      // when WebGL is blocked, and the site never calls readPixels. Recorded, not failed.
-      if (/GL Driver Message .*GPU stall due to ReadPixels/.test(m.text())) {
-        log.swiftshader.push(m.text());
-        return;
-      }
-      log.console.push(`[${m.type()}] ${m.text()} @ ${m.location().url}`);
-    }
+function watch(page: Page): Watch {
+  const w: Watch = { errors: [], pageErrors: [], failed: [], cdn: [] };
+  page.on('console', m => { if (m.type() === 'error') w.errors.push(m.text()); });
+  page.on('pageerror', e => w.pageErrors.push(e.message));
+  page.on('requestfailed', r => w.failed.push(`${r.url()} ${r.failure()?.errorText ?? ''}`));
+  page.on('response', r => {
+    if (r.status() >= 400) w.failed.push(`${r.status()} ${r.url()}`);
+    if (CDN_LIBS.some(u => r.url().includes(u))) w.cdn.push(`${r.status()} ${r.url()}`);
   });
-  page.on('pageerror', (e) => log.pageErrors.push(String(e)));
-  page.on('requestfailed', (r) => log.failed.push(`${r.url()} ${r.failure()?.errorText ?? ''}`));
-  page.on('response', (r) => {
-    if (r.status() >= 400) log.failed.push(`${r.status()} ${r.url()}`);
-  });
-  return log;
+  return w;
 }
 
-async function open(
-  page: Page,
-  vp: { w: number; h: number },
-  opts: { reduced?: boolean; cls?: boolean; preserveCanvas?: boolean } = {},
-) {
-  await page.setViewportSize({ width: vp.w, height: vp.h });
-  if (opts.reduced) await page.emulateMedia({ reducedMotion: 'reduce' });
-  if (opts.cls) await page.addInitScript({ content: CLS_OBSERVER });
-  if (opts.preserveCanvas) await page.addInitScript({ content: PRESERVE_DRAWING_BUFFER });
-  await page.goto('/', { waitUntil: 'load' });
+const openSite = (page: Page) => page.goto('/', { waitUntil: 'load' });
+
+async function waitMotion(page: Page) {
+  await page.waitForFunction(() => !!(window as any).__seq, undefined, { timeout: 30_000 });
 }
 
-async function waitForStudy(page: Page): Promise<string> {
-  const study = page.locator('#sun-study');
-  await expect(study).toHaveAttribute('data-state', /^(live|fallback)$/, { timeout: 15_000 });
-  return (await study.getAttribute('data-state')) ?? '';
+async function waitReady(page: Page) {
+  await page.waitForFunction(() => document.getElementById('sequence')!.dataset.state === 'ready', undefined, { timeout: 90_000 });
 }
 
-// Resolves when window.scrollY has not changed for ~6 frames. Runs in the page to avoid
-// one round trip per poll, which is very slow under headless swiftshader.
-async function settle(page: Page): Promise<number> {
-  return page.evaluate(
-    () =>
-      new Promise<number>((resolve) => {
-        let last = -1;
-        let stable = 0;
-        let frames = 0;
-        const f = () => {
-          const y = window.scrollY;
-          if (y === last) stable++;
-          else {
-            stable = 0;
-            last = y;
-          }
-          frames++;
-          if (stable >= 6 || frames > 240) resolve(y);
-          else requestAnimationFrame(f);
-        };
-        requestAnimationFrame(f);
-      }),
-  );
+async function progress(page: Page): Promise<number> {
+  return page.evaluate(() => (window as any).__seq.st.progress);
 }
 
-async function wheelTo(page: Page, vp: { w: number; h: number }, target: number): Promise<number> {
-  await page.mouse.move(vp.w / 2, vp.h / 2);
-  for (let i = 0; i < 150; i++) {
-    const y = await settle(page);
-    const diff = target - y;
-    if (Math.abs(diff) < 6) return y;
-    await page.mouse.wheel(0, Math.max(-400, Math.min(400, diff)));
-  }
-  return settle(page);
-}
-
-async function studyY(page: Page, p: number): Promise<number> {
-  return page.evaluate((p) => {
-    const s = document.getElementById('sun-study')!;
-    const top = s.getBoundingClientRect().top + window.scrollY;
-    return top + p * (s.offsetHeight - window.innerHeight);
+/* Jump the pinned sequence to section progress p through Lenis, then wait until ScrollTrigger agrees. */
+async function seekTo(page: Page, p: number) {
+  await page.evaluate(p => {
+    const s = (window as any).__seq;
+    s.lenis.scrollTo(Math.round(s.st.start + p * (s.st.end - s.st.start)), { immediate: true, force: true });
   }, p);
+  await page.waitForFunction(p => Math.abs((window as any).__seq.st.progress - p) < 0.01, p, { timeout: 10_000 });
 }
 
-async function readout(page: Page) {
-  return page.evaluate(() => ({
-    time: document.querySelector('[data-readout-time]')?.textContent ?? '',
-    alt: document.querySelector('[data-readout-alt]')?.textContent ?? '',
-  }));
+async function settle(page: Page) {
+  await page.waitForFunction(() => !(window as any).__seq || !(window as any).__seq.lenis.isScrolling, undefined, { timeout: 10_000 });
+  await page.waitForTimeout(250);
 }
 
-async function canvasDigest(page: Page): Promise<string> {
-  const url = await page.evaluate(() => {
-    const c = document.getElementById('sun-canvas') as HTMLCanvasElement;
-    try {
-      return c.width && c.height ? c.toDataURL('image/png') : '';
-    } catch {
-      return '';
+/* 8x8 grid of mean brightness of the canvas (0..255). Blank canvas = all near 0. */
+async function canvasGrid(page: Page) {
+  return page.evaluate(() => {
+    const c = document.getElementById('seq-canvas') as HTMLCanvasElement;
+    const ctx = c.getContext('2d')!;
+    const W = c.width, H = c.height;
+    const d = ctx.getImageData(0, 0, W, H).data;
+    const sum = new Array(64).fill(0), cnt = new Array(64).fill(0);
+    for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) {
+      const gx = Math.min(7, Math.floor((x * 8) / W)), gy = Math.min(7, Math.floor((y * 8) / H));
+      const i = (y * W + x) * 4;
+      sum[gy * 8 + gx] += (d[i] + d[i + 1] + d[i + 2]) / 3;
+      cnt[gy * 8 + gx]++;
     }
+    const grid = sum.map((v, k) => (cnt[k] ? v / cnt[k] : 0));
+    return { W, H, grid, mean: grid.reduce((a, b) => a + b, 0) / 64 };
   });
-  if (url.startsWith('data:image/png') && url.length > 100) {
-    return 'dataurl:' + createHash('sha1').update(url).digest('hex');
-  }
-  const buf = await page.locator('#sun-canvas').screenshot();
-  return 'shot:' + createHash('sha1').update(buf).digest('hex');
 }
 
-async function activeProject(page: Page): Promise<string> {
-  return page.evaluate(
-    () => document.querySelector('[data-project].is-active')?.id ?? 'none',
-  );
+const gridDiff = (a: number[], b: number[]) => a.reduce((s, v, i) => s + Math.abs(v - b[i]), 0) / a.length;
+
+type Beat = { name: string; a: number; b: number; c: number; d: number; opacity: number; top: number; bottom: number; headerBottom: number; innerH: number; fontSize: number };
+
+async function readBeats(page: Page): Promise<Beat[]> {
+  return page.evaluate(() => {
+    const headerBottom = document.getElementById('site-header')!.getBoundingClientRect().bottom;
+    return [...document.querySelectorAll<HTMLElement>('[data-beat]')].map(el => {
+      const [a, b, c, d] = el.dataset.show!.split(/\s+/).map(Number);
+      const r = el.getBoundingClientRect();
+      const p = el.querySelector('p');
+      return {
+        name: el.dataset.beat!, a, b, c, d,
+        opacity: parseFloat(getComputedStyle(el).opacity),
+        top: r.top, bottom: r.bottom, headerBottom, innerH: innerHeight,
+        fontSize: p ? parseFloat(getComputedStyle(p).fontSize) : 99,
+      };
+    });
+  });
 }
+
+/* ------------------------------------------------------------ per viewport */
 
 for (const vp of VIEWPORTS) {
-  const label = `${vp.w}x${vp.h}`;
+  const label = `${vp.width}x${vp.height}`;
 
-  test.describe(label, () => {
-    test(`${label}: loads, no console errors or failed requests`, async ({ page }) => {
-      const log = watch(page);
-      await open(page, vp);
-      await waitForStudy(page);
-      await page.waitForTimeout(1500);
-      expect(log.console, 'console errors/warnings').toEqual([]);
-      expect(log.pageErrors, 'uncaught page errors').toEqual([]);
-      expect(log.failed, 'failed or 4xx/5xx requests').toEqual([]);
-    });
+  test.describe(`motion at ${label}`, () => {
+    test.use({ viewport: vp });
 
-    test(`${label}: sun study reaches live or fallback, poster visible`, async ({ page }, testInfo) => {
-      await open(page, vp);
-      const state = await waitForStudy(page);
-      testInfo.annotations.push({ type: 'info', description: `data-state=${state}` });
-      await expect(page.locator('#sun-poster')).toBeVisible();
-    });
-
-    test(`${label}: no horizontal overflow`, async ({ page }) => {
-      await open(page, vp);
-      await waitForStudy(page);
-      const r = await page.evaluate(() => ({
-        scrollWidth: document.documentElement.scrollWidth,
-        innerWidth: window.innerWidth,
+    test('loads with no console errors, failed requests or exceptions; CDN libraries load', async ({ page }) => {
+      const w = watch(page);
+      await openSite(page);
+      await waitMotion(page);
+      await waitReady(page);
+      const state = await page.evaluate(() => ({
+        lenis: typeof (window as any).Lenis,
+        gsap: !!(window as any).gsap,
+        st: typeof (window as any).ScrollTrigger,
+        mode: document.documentElement.dataset.seq,
       }));
-      expect(r.scrollWidth).toBeLessThanOrEqual(r.innerWidth);
+      expect(state).toEqual({ lenis: 'function', gsap: true, st: 'function', mode: 'motion' });
+      for (const lib of CDN_LIBS) {
+        expect(w.cdn.some(s => s.startsWith('200 ') && s.includes(lib)), `${lib} not loaded (200)`).toBe(true);
+      }
+      expect(w.pageErrors).toEqual([]);
+      expect(w.errors).toEqual([]);
+      expect(w.failed).toEqual([]);
     });
 
-    test(`${label}: scrub changes readout and canvas at 10/50/90%`, async ({ page }, testInfo) => {
-      await open(page, vp, { preserveCanvas: true });
-      const state = await waitForStudy(page);
-      expect(state, 'WebGL scene must be live for the scrub check').toBe('live');
-      const samples: { p: number; time: string; alt: string; digest: string }[] = [];
-      for (const p of [0.1, 0.5, 0.9]) {
-        await wheelTo(page, vp, await studyY(page, p));
-        await page.waitForTimeout(1200);
-        const r = await readout(page);
-        samples.push({ p, time: r.time, alt: r.alt, digest: await canvasDigest(page) });
-      }
-      expect(new Set(samples.map((s) => s.time)).size, `readout times ${JSON.stringify(samples)}`).toBe(3);
-      // Altitude is symmetric about solar noon (09:24 and 14:58 both read 3.1 deg), so only
-      // time and pixels are required to differ. Altitude is recorded for the report.
-      testInfo.annotations.push({ type: 'info', description: `readout samples ${JSON.stringify(samples.map(({ p, time, alt }) => ({ p, time, alt })))}` });
-      expect(new Set(samples.map((s) => s.digest)).size, 'canvas pixels per stage').toBe(3);
-    });
-
-    test(`${label}: layout shift < 0.02 over load and full scroll`, async ({ page }, testInfo) => {
-      await open(page, vp, { cls: true });
-      await waitForStudy(page);
-      await page.waitForTimeout(1500);
-      const clsLoad = await page.evaluate(() => (window as any).__cls as number);
-      await page.mouse.move(vp.w / 2, vp.h / 2);
-      for (let i = 0; i < 400; i++) {
-        const atEnd = await page.evaluate(
-          () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4,
-        );
-        if (atEnd) break;
-        await page.mouse.wheel(0, 500);
-        await page.waitForTimeout(150);
-      }
-      await page.waitForTimeout(800);
-      const cls = await page.evaluate(() => (window as any).__cls as number);
-      testInfo.annotations.push({
-        type: 'informational',
-        description: `CLS load=${clsLoad.toFixed(4)} full-scroll=${cls.toFixed(4)}`,
+    test('poster paints first; canvas turns on only after its poster is loaded; frames are fetched coarse-first', async ({ page }) => {
+      await page.addInitScript(() => {
+        (window as any).__firstOn = null;
+        const mo = new MutationObserver(() => {
+          const s = document.getElementById('sequence');
+          if (s && s.dataset.canvas === 'on' && (window as any).__firstOn === null) {
+            const img = document.getElementById('seq-poster') as HTMLImageElement | null;
+            (window as any).__firstOn = { posterDone: !!img && img.complete && img.naturalWidth > 0, fetched: (window as any).__seq ? (window as any).__seq.player.fetchedCount : -1 };
+          }
+        });
+        mo.observe(document, { subtree: true, attributes: true, attributeFilter: ['data-canvas'] });
       });
+      await openSite(page);
+      const posterVisible = await page.evaluate(() => {
+        const img = document.getElementById('seq-poster') as HTMLImageElement;
+        return { shown: getComputedStyle(img).display !== 'none', canvasOpacity: getComputedStyle(document.getElementById('seq-canvas')!).opacity };
+      });
+      expect(posterVisible.shown).toBe(true);
+      await waitMotion(page);
+      await waitReady(page);
+      const first = await page.evaluate(() => (window as any).__firstOn);
+      expect(first, 'canvas was never turned on').not.toBeNull();
+      expect(first.posterDone, 'canvas turned on before the poster had loaded').toBe(true);
+
+      const frames = await page.evaluate(() => {
+        const names = performance.getEntriesByType('resource').map(e => e as PerformanceResourceTiming)
+          .filter(e => /assets\/sequence(-mobile)?\/frame-\d+\.webp/.test(e.name))
+          .sort((a, b) => a.startTime - b.startTime)
+          .map(e => Number(/frame-(\d+)\.webp/.exec(e.name)![1]));
+        const unique = [...new Set(names)];
+        return { first: unique.slice(0, 6), count: unique.length };
+      });
+      expect(frames.count).toBe(145);
+      // The first requests are the coarse pass (every 8th frame: 1, 9, 17, ...), not a sequential crawl.
+      for (const n of frames.first) expect((n - 1) % 8, `frame ${n} requested early`).toBe(0);
+      const st = await page.evaluate(() => { const p = (window as any).__seq.player; return { fetched: p.fetchedCount, failed: p.failed || 0 }; });
+      expect(st).toEqual({ fetched: 145, failed: 0 });
+    });
+
+    test('canvas is drawn and never blank; scrolling down advances the frame and scrolling back up returns it', async ({ page }) => {
+      await openSite(page);
+      await waitMotion(page);
+      await waitReady(page);
+      await expect.poll(() => page.evaluate(() => document.getElementById('sequence')!.dataset.canvas)).toBe('on');
+      await page.waitForTimeout(300);
+
+      const top = await canvasGrid(page);
+      expect(top.W).toBeGreaterThan(0);
+      expect(top.mean, 'canvas blank at top').toBeGreaterThan(8);
+
+      await page.mouse.move(vp.width / 2, vp.height / 2);
+      for (let k = 0; k < 80 && (await progress(page)) < 0.5; k++) { await page.mouse.wheel(0, 250); await page.waitForTimeout(60); }
+      await expect.poll(() => progress(page)).toBeGreaterThanOrEqual(0.5);
+      await page.waitForTimeout(400);
+      const mid = await canvasGrid(page);
+      expect(mid.mean, 'canvas blank mid-sequence').toBeGreaterThan(8);
+      const idx = await page.evaluate(() => (window as any).__seq.player.idx);
+      expect(idx, 'frame index did not advance').toBeGreaterThan(50);
+      expect(gridDiff(top.grid, mid.grid), 'picture did not change while scrolling').toBeGreaterThan(20);
+
+      for (let k = 0; k < 200 && (await progress(page)) > 0.01; k++) { await page.mouse.wheel(0, -400); await page.waitForTimeout(60); }
+      await expect.poll(() => progress(page)).toBeLessThan(0.02);
+      await page.waitForTimeout(400);
+      const back = await canvasGrid(page);
+      expect(await page.evaluate(() => (window as any).__seq.player.idx), 'frame index did not return').toBeLessThanOrEqual(1);
+      expect(gridDiff(top.grid, back.grid), 'scrolling back did not return the first frame').toBeLessThan(4);
+    });
+
+    test('text beats fade in and out in their ranges, never overlap, and are readable', async ({ page }) => {
+      await openSite(page);
+      await waitMotion(page);
+      await waitReady(page);
+
+      // The declared ranges themselves must not overlap.
+      const ranges = (await readBeats(page)).sort((x, y) => x.a - y.a);
+      for (let i = 0; i + 1 < ranges.length; i++) {
+        expect(ranges[i].c, `${ranges[i].name} fades out after ${ranges[i + 1].name} starts`).toBeLessThanOrEqual(ranges[i + 1].a);
+      }
+
+      for (const p of PROGRESS_POINTS) {
+        await seekTo(page, p);
+        const beats = await readBeats(page);
+        const shown = beats.filter(b => b.opacity > 0.5);
+        expect(shown.length, `more than one beat readable at p=${p}: ${shown.map(b => b.name)}`).toBeLessThanOrEqual(1);
+        for (const b of beats) {
+          const inside = p >= b.b + 0.005 && p <= b.c - 0.005;
+          const outside = p < b.a - 0.005 || p > b.d + 0.005;
+          if (inside) expect(b.opacity, `${b.name} should be shown at p=${p}`).toBeGreaterThan(0.97);
+          if (outside) expect(b.opacity, `${b.name} should be hidden at p=${p}`).toBeLessThan(0.03);
+          if (b.opacity > 0.97) {
+            expect(b.top, `${b.name} starts under the header at p=${p}`).toBeGreaterThanOrEqual(b.headerBottom - 1);
+            expect(b.bottom, `${b.name} runs off the bottom of the screen at p=${p}`).toBeLessThanOrEqual(b.innerH + 1);
+            expect(b.fontSize, `${b.name} text too small`).toBeGreaterThanOrEqual(15);
+          }
+        }
+        const grid = await canvasGrid(page);
+        expect(grid.mean, `canvas blank at p=${p}`).toBeGreaterThan(8);
+      }
+    });
+
+    test('only Lenis smooths scrolling: no CSS smooth scrolling, one pinned element, no other ScrollTrigger pins', async ({ page }) => {
+      await openSite(page);
+      await waitMotion(page);
+      await waitReady(page);
+      const r = await page.evaluate(() => {
+        const all = [...document.querySelectorAll<HTMLElement>('*')];
+        return {
+          smooth: all.filter(el => getComputedStyle(el).scrollBehavior === 'smooth').map(el => el.tagName + '#' + el.id),
+          htmlSmooth: getComputedStyle(document.documentElement).scrollBehavior,
+          sticky: all.filter(el => getComputedStyle(el).position === 'sticky').map(el => el.id || el.className),
+          pins: (window as any).ScrollTrigger.getAll().filter((t: any) => t.pin).length,
+          lenisClass: document.documentElement.className.includes('lenis'),
+        };
+      });
+      expect(r.smooth).toEqual([]);
+      expect(r.htmlSmooth).not.toBe('smooth');
+      expect(r.sticky).toEqual(['seq-stage']);
+      expect(r.pins).toBe(0);
+      expect(r.lenisClass, 'Lenis is not running on the root').toBe(true);
+    });
+
+    test('header links scroll to their sections and move focus', async ({ page }) => {
+      await openSite(page);
+      await waitMotion(page);
+      await waitReady(page);
+      for (const [text, id] of [['Work', 'work'], ['Practice', 'practice'], ['Contact', 'contact']] as const) {
+        await page.locator('.site-nav a', { hasText: text }).click();
+        await page.waitForFunction(id => document.activeElement?.id === id, id, { timeout: 10_000 });
+        await settle(page);
+        const m = await page.evaluate(id => ({
+          top: document.getElementById(id)!.getBoundingClientRect().top,
+          atEnd: scrollY >= document.documentElement.scrollHeight - innerHeight - 2,
+        }), id);
+        expect(m.atEnd || Math.abs(m.top - 64) < 30, `${text}: section top at ${m.top}`).toBe(true);
+      }
+      await page.locator('.wordmark').click();
+      await page.waitForFunction(() => document.activeElement?.id === 'sequence', undefined, { timeout: 10_000 });
+      await settle(page);
+      expect(await page.evaluate(() => scrollY)).toBeLessThan(2);
+    });
+
+    test('keyboard: tab order runs through the header and into the sequence link; focus ring shows; faded link brings its beat into view', async ({ page }) => {
+      await openSite(page);
+      await waitMotion(page);
+      await waitReady(page);
+      const names = ['Skip to content', 'Ord & Lisle', 'Work', 'Practice', 'Contact', 'See the three buildings'];
+      const seen: string[] = [];
+      for (let k = 0; k < names.length; k++) {
+        await page.keyboard.press('Tab');
+        seen.push(await page.evaluate(() => { const a = document.activeElement as HTMLElement; return (a.textContent || '').trim(); }));
+        const ring = await page.evaluate(() => { const cs = getComputedStyle(document.activeElement!); return { style: cs.outlineStyle, width: cs.outlineWidth }; });
+        expect(ring.style, `no focus ring on "${seen[k]}"`).toBe('solid');
+        expect(ring.width).toBe('2px');
+      }
+      expect(seen).toEqual(names);
+
+      await settle(page);
+      const beat = await page.evaluate(() => {
+        const el = document.querySelector<HTMLElement>('[data-beat="arrive"]')!;
+        const r = el.getBoundingClientRect();
+        return { opacity: parseFloat(getComputedStyle(el).opacity), top: r.top, bottom: r.bottom, innerH: innerHeight };
+      });
+      expect(beat.opacity, 'focused link sits in a faded beat').toBeGreaterThan(0.97);
+      expect(beat.bottom).toBeLessThanOrEqual(beat.innerH + 1);
+    });
+
+    test('no horizontal overflow at any point in the sequence or at the bottom of the page', async ({ page }) => {
+      await openSite(page);
+      await waitMotion(page);
+      await waitReady(page);
+      const check = () => page.evaluate(() => {
+        const offenders = [...document.querySelectorAll<HTMLElement>('body *')]
+          .filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1 && !el.closest('.sr-only, .skip-link, .seq__canvas'); })
+          .map(el => el.tagName + '#' + el.id + '.' + el.className);
+        return { scrollW: document.documentElement.scrollWidth, inner: innerWidth, offenders: offenders.slice(0, 5) };
+      });
+      for (const p of [0, 0.3, 0.6, 1]) {
+        await seekTo(page, p);
+        const r = await check();
+        expect(r.scrollW, `page width at p=${p}`).toBeLessThanOrEqual(r.inner);
+        expect(r.offenders, `elements past the right edge at p=${p}`).toEqual([]);
+      }
+      await page.evaluate(() => (window as any).__seq.lenis.scrollTo(document.documentElement.scrollHeight, { immediate: true, force: true }));
+      await page.waitForTimeout(400);
+      const r = await check();
+      expect(r.scrollW).toBeLessThanOrEqual(r.inner);
+      expect(r.offenders).toEqual([]);
+    });
+
+    test('tap targets are at least 44 by 44 CSS px', async ({ page }) => {
+      await openSite(page);
+      await waitMotion(page);
+      await waitReady(page);
+      const small = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea')]
+          .filter(el => !el.closest('.sr-only, .skip-link'))
+          .map(el => { const r = el.getBoundingClientRect(); return { t: (el.textContent || '').trim().slice(0, 30), w: Math.round(r.width), h: Math.round(r.height) }; })
+          .filter(x => x.w < 44 || x.h < 44));
+      expect(small).toEqual([]);
+    });
+
+    test('layout shift stays under 0.02 while loading and scrolling', async ({ page }) => {
+      await page.addInitScript(() => {
+        (window as any).__cls = 0;
+        try {
+          new PerformanceObserver(list => {
+            for (const e of list.getEntries() as any[]) if (!e.hadRecentInput) (window as any).__cls += e.value;
+          }).observe({ type: 'layout-shift', buffered: true } as any);
+        } catch { /* unsupported */ }
+      });
+      await openSite(page);
+      await waitMotion(page);
+      await waitReady(page);
+      await page.waitForTimeout(1500);
+      for (const p of [0.5, 1]) await seekTo(page, p);
+      await page.evaluate(() => (window as any).__seq.lenis.scrollTo(document.documentElement.scrollHeight, { immediate: true, force: true }));
+      await page.waitForTimeout(1200);
+      const cls = await page.evaluate(() => (window as any).__cls as number);
       expect(cls).toBeLessThan(0.02);
     });
 
-    test(`${label}: frame p95 during pinned wheel scroll (informational)`, async ({ page }, testInfo) => {
-      await open(page, vp);
-      const state = await waitForStudy(page);
-      await wheelTo(page, vp, await studyY(page, 0.02));
-      await page.evaluate(() => {
-        const w = window as any;
-        w.__frames = [];
-        const f = (t: number) => {
-          w.__frames.push(t);
-          if (w.__frames.length < 900) requestAnimationFrame(f);
+    test('footer states the fiction and the AI-image sentence', async ({ page }) => {
+      await openSite(page);
+      const text = await page.locator('#site-footer').evaluate(el => el.textContent || '');
+      expect(text).toContain(FICTION);
+      expect(text).toContain(AI_IMAGES);
+    });
+
+    test('Method, Practice and Contact keep room around their text (screenshots saved)', async ({ page }) => {
+      await openSite(page);
+      await waitMotion(page);
+      await waitReady(page);
+      for (const id of ['method', 'practice', 'contact']) {
+        const m = await page.evaluate(id => {
+          const sec = document.getElementById(id)!;
+          const first = sec.querySelector('.wrap > *')!.getBoundingClientRect();
+          const last = [...sec.querySelectorAll('.wrap > *')].pop()!.getBoundingClientRect();
+          const s = sec.getBoundingClientRect();
+          return { top: Math.round(first.top - s.top), bottom: Math.round(s.bottom - last.bottom) };
+        }, id);
+        expect(m.top, `${id}: space above text`).toBeGreaterThanOrEqual(48);
+        expect(m.bottom, `${id}: space below text`).toBeGreaterThanOrEqual(48);
+        await page.locator('#' + id).screenshot({ path: `${SHOTS}/${label}-${id}.png` });
+      }
+    });
+  });
+
+  test.describe(`static layout at ${label}`, () => {
+    test.use({ viewport: vp, reducedMotion: 'reduce' });
+
+    test('no pin, three stills, all text visible, no horizontal overflow', async ({ page }) => {
+      const w = watch(page);
+      await openSite(page);
+      await page.waitForLoadState('load');
+      const r = await page.evaluate(() => {
+        const all = [...document.querySelectorAll<HTMLElement>('*')];
+        return {
+          mode: document.documentElement.dataset.seq,
+          seq: !!(window as any).__seq,
+          sticky: all.filter(el => getComputedStyle(el).position === 'sticky').length,
+          lenis: document.documentElement.className.includes('lenis'),
+          poster: (() => { const el = document.getElementById('seq-poster')!; return { shown: getComputedStyle(el).display !== 'none', h: el.getBoundingClientRect().height }; })(),
+          stills: [...document.querySelectorAll<HTMLElement>('.seq__still')].map(el => ({ shown: getComputedStyle(el).display !== 'none', h: el.getBoundingClientRect().height })),
+          beats: [...document.querySelectorAll<HTMLElement>('[data-beat]')].map(el => ({ name: el.dataset.beat, op: getComputedStyle(el).opacity, disp: getComputedStyle(el).display })),
+          scrollW: document.documentElement.scrollWidth, inner: innerWidth,
         };
-        requestAnimationFrame(f);
       });
-      await page.mouse.move(vp.w / 2, vp.h / 2);
-      for (let i = 0; i < 40; i++) {
-        await page.mouse.wheel(0, 100);
+      expect(r.mode).toBe('static');
+      expect(r.seq).toBe(false);
+      expect(r.sticky, 'something is pinned').toBe(0);
+      expect(r.lenis).toBe(false);
+      expect(r.poster.shown && r.poster.h > 0, 'still 1 (poster) missing').toBe(true);
+      expect(r.stills.length).toBe(2);
+      for (const s of r.stills) expect(s.shown && s.h > 0).toBe(true);
+      expect(r.beats.length).toBe(4);
+      for (const b of r.beats) {
+        expect(b.disp, b.name).not.toBe('none');
+        expect(b.op, `${b.name} text hidden`).toBe('1');
+      }
+      expect(r.scrollW).toBeLessThanOrEqual(r.inner);
+      expect(w.pageErrors).toEqual([]);
+      await page.screenshot({ path: `${SHOTS}/${label}-static-top.png`, fullPage: false });
+    });
+
+    test('static CLS stays under 0.02 while scrolling the page', async ({ page }) => {
+      await page.addInitScript(() => {
+        (window as any).__cls = 0;
+        try {
+          new PerformanceObserver(list => {
+            for (const e of list.getEntries() as any[]) if (!e.hadRecentInput) (window as any).__cls += e.value;
+          }).observe({ type: 'layout-shift', buffered: true } as any);
+        } catch { /* unsupported */ }
+      });
+      await openSite(page);
+      await page.waitForLoadState('load');
+      for (let y = 0; y < 20000; y += 400) {
+        await page.evaluate(y => window.scrollTo(0, y), y);
         await page.waitForTimeout(40);
       }
-      await page.waitForTimeout(400);
-      const frames = (await page.evaluate(() => (window as any).__frames as number[])) ?? [];
-      const dts = frames.slice(1).map((t, i) => t - frames[i]).sort((a, b) => a - b);
-      const p95 = dts.length ? dts[Math.floor(0.95 * (dts.length - 1))] : NaN;
-      const msg = `state=${state} frames=${dts.length} p95=${p95.toFixed(1)}ms (budget 20ms; headless swiftshader, informational)`;
-      testInfo.annotations.push({ type: 'informational', description: msg });
-      console.log(msg);
+      await page.waitForTimeout(1200);
+      expect(await page.evaluate(() => (window as any).__cls as number)).toBeLessThan(0.02);
     });
 
-    test(`${label}: reduced motion shows poses, pose buttons update, sticky off`, async ({ page }) => {
-      await open(page, vp, { reduced: true });
-      const study = page.locator('#sun-study');
-      await expect(study).toHaveAttribute('data-state', 'reduced', { timeout: 15_000 });
-      await expect(page.locator('#sun-poses')).toBeVisible();
-      const sticky = await page.evaluate(
-        () => getComputedStyle(document.getElementById('sun-stage')!).position,
-      );
-      expect(sticky, 'sun-stage position').not.toBe('sticky');
-
-      const order = ['0900', '1100', 'section', '1500', '1100'];
-      let prev = await readout(page);
-      for (const key of order) {
-        const btn = page.locator(`#sun-poses [data-pose="${key}"]`);
-        await btn.click();
-        await expect(btn).toHaveAttribute('aria-pressed', 'true');
-        for (const other of ['0900', '1100', 'section', '1500']) {
-          if (other === key) continue;
-          await expect(page.locator(`#sun-poses [data-pose="${other}"]`)).toHaveAttribute('aria-pressed', 'false');
-        }
-        await expect
-          .poll(async () => JSON.stringify(await readout(page)), { timeout: 3000 })
-          .not.toBe(JSON.stringify(prev));
-        prev = await readout(page);
-      }
+    test('header links work without the sequence', async ({ page }) => {
+      await openSite(page);
+      await page.waitForLoadState('load');
+      await page.locator('.site-nav a', { hasText: 'Practice' }).click();
+      await page.waitForFunction(() => document.activeElement?.id === 'practice', undefined, { timeout: 5000 });
+      const top = await page.evaluate(() => document.getElementById('practice')!.getBoundingClientRect().top);
+      expect(Math.abs(top - 64)).toBeLessThan(30);
     });
 
-    test(`${label}: CDN blocked gives fallback, poster and captions, no uncaught errors`, async ({ page }) => {
-      await page.route(CDN, (r) => r.abort());
-      const log = watch(page);
-      await open(page, vp);
-      await expect(page.locator('#sun-study')).toHaveAttribute('data-state', 'fallback', { timeout: 15_000 });
-      await expect(page.locator('#sun-poster')).toBeVisible();
-      const captions = page.locator('.sun-caption');
-      const n = await captions.count();
-      expect(n).toBe(4);
-      for (let i = 0; i < n; i++) await expect(captions.nth(i)).toBeVisible();
-      const status = page.locator('[data-poster-status]');
-      if ((await status.count()) > 0) await expect(status.first()).not.toBeVisible();
-      expect(log.pageErrors, 'uncaught page errors').toEqual([]);
-    });
-
-    test(`${label}: tab order reaches every link and focus is visible`, async ({ page }) => {
-      await open(page, vp);
-      await waitForStudy(page);
-      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-      const order: { id: string; outline: string; width: string; shadow: string }[] = [];
-      for (let i = 0; i < 150; i++) {
-        await page.keyboard.press('Tab');
-        const info = await page.evaluate(() => {
-          const el = document.activeElement as HTMLElement | null;
-          if (!el || el === document.body) return null;
-          const cs = getComputedStyle(el);
-          const href = el.getAttribute('href') ?? '';
-          return {
-            id: el.classList.contains('skip-link') ? 'skip-link' : href || el.tagName,
-            outline: cs.outlineStyle,
-            width: cs.outlineWidth,
-            shadow: cs.boxShadow,
-          };
-        });
-        if (!info) break;
-        order.push(info);
-        if (info.id.startsWith('mailto:')) break;
-      }
-      const ids = order.map((o) => o.id);
-      expect(ids[0], 'first tab stop').toBe('skip-link');
-      for (const want of ['#work', '#method', '#contact', '#skerrie-house', '#kettleness', '#annat-street']) {
-        expect(ids, `tab stop ${want}`).toContain(want);
-      }
-      expect(ids.some((i) => i.startsWith('mailto:studio@ord-lisle.example')), 'contact email tab stop').toBeTruthy();
-      const invisible = order.filter((o) => (o.outline === 'none' || o.width === '0px') && o.shadow === 'none');
-      expect(invisible.map((o) => o.id), 'focused elements without a visible focus style').toEqual([]);
-    });
-
-    test(`${label}: one h1 and heading levels never skip upward`, async ({ page }) => {
-      await open(page, vp);
-      await waitForStudy(page);
-      const heads = await page.evaluate(() =>
-        Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).map((h) => ({
-          level: Number(h.tagName[1]),
-          text: (h.textContent ?? '').trim().slice(0, 60),
-        })),
-      );
-      expect(heads.filter((h) => h.level === 1), 'h1 count').toHaveLength(1);
-      expect(heads[0].level, 'first heading').toBe(1);
-      for (let i = 1; i < heads.length; i++) {
-        expect(heads[i].level, `heading "${heads[i].text}" after level ${heads[i - 1].level}`).toBeLessThanOrEqual(
-          heads[i - 1].level + 1,
-        );
-      }
-    });
-
-    test(`${label}: header links land on their sections`, async ({ page }) => {
-      for (const id of ['work', 'method', 'contact']) {
-        await open(page, vp);
-        await waitForStudy(page);
-        await page.locator(`header a[href="#${id}"]`).first().click();
-        await page.waitForTimeout(2000);
-        const r = await page.evaluate((id) => {
-          const el = document.getElementById(id)!;
-          return {
-            top: el.getBoundingClientRect().top,
-            atEnd: window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4,
-            hash: location.hash,
-          };
-        }, id);
-        expect(r.hash, `hash for #${id}`).toBe(`#${id}`);
-        expect(r.atEnd || (r.top >= -10 && r.top <= 140), `#${id} top=${r.top}`).toBeTruthy();
-      }
-    });
-
-    test(`${label}: Method, Practice, Contact, Footer scroll natively`, async ({ page }) => {
-      await open(page, vp);
-      await waitForStudy(page);
-      for (const id of ['method', 'practice', 'contact', 'site-footer']) {
-        const has = await page.evaluate((id) => document.getElementById(id)?.hasAttribute('data-lenis-prevent-wheel'), id);
-        expect(has, `${id} data-lenis-prevent-wheel`).toBeTruthy();
-      }
-      const top = await page.evaluate(() => document.getElementById('method')!.getBoundingClientRect().top + window.scrollY);
-      await page.evaluate((y) => window.scrollTo(0, y), top);
-      await page.waitForTimeout(300);
-      await page.mouse.move(vp.w / 2, vp.h / 2);
-      const y0 = await page.evaluate(() => window.scrollY);
-      await page.mouse.wheel(0, 300);
-      await page.waitForTimeout(600);
-      const y1 = await page.evaluate(() => window.scrollY);
-      expect(y1 - y0, 'native wheel delta over #method').toBeGreaterThanOrEqual(200);
-    });
-
-    test(`${label}: contrast of body, graphite text and captions (AA 4.5:1)`, async ({ page }, testInfo) => {
-      test.skip(vp.w !== 1440, 'contrast is viewport independent; measured once at 1440');
-      await open(page, vp);
-      await waitForStudy(page);
-      const res = await page.evaluate(() => {
-        const parse = (s: string) => {
-          const m = s.match(/rgba?\(([^)]+)\)/);
-          if (!m) return null;
-          const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
-          return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
-        };
-        const lum = (c: { r: number; g: number; b: number }) => {
-          const f = (v: number) => {
-            v /= 255;
-            return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-          };
-          return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
-        };
-        const bgOf = (el: Element) => {
-          let e: Element | null = el;
-          while (e) {
-            const c = parse(getComputedStyle(e).backgroundColor);
-            if (c && c.a > 0.99) return c;
-            e = e.parentElement;
-          }
-          return { r: 255, g: 255, b: 255, a: 1 };
-        };
-        const measure = (el: Element | null) => {
-          if (!el) return null;
-          const fg = parse(getComputedStyle(el).color);
-          if (!fg) return null;
-          const a = lum(fg);
-          const b = lum(bgOf(el));
-          const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-          return { ratio: Number(ratio.toFixed(2)), color: getComputedStyle(el).color };
-        };
-        const graphite = Array.from(document.querySelectorAll('body *')).find(
-          (el) => getComputedStyle(el).color === 'rgb(71, 80, 82)',
-        ) ?? null;
-        const captions = Array.from(document.querySelectorAll('.sun-caption')) as HTMLElement[];
-        return {
-          body: measure(document.body),
-          graphite: measure(graphite),
-          captionDawn: measure(captions.find((c) => c.dataset.caption === 'dawn') ?? null),
-          captionNoon: measure(captions.find((c) => c.dataset.caption === 'noon') ?? null),
-          captionSection: measure(captions.find((c) => c.dataset.caption === 'section') ?? null),
-          captionDusk: measure(captions.find((c) => c.dataset.caption === 'dusk') ?? null),
-        };
-      });
-      testInfo.annotations.push({ type: 'info', description: JSON.stringify(res) });
-      expect(res.body!.ratio).toBeGreaterThanOrEqual(4.5);
-      if (res.graphite) expect(res.graphite.ratio).toBeGreaterThanOrEqual(4.5);
-      for (const k of ['captionDawn', 'captionNoon', 'captionSection'] as const) {
-        const c = res[k];
-        if (c) expect(c.ratio, k).toBeGreaterThanOrEqual(4.5);
-      }
+    test('tap targets are at least 44 by 44 CSS px', async ({ page }) => {
+      await openSite(page);
+      await page.waitForLoadState('load');
+      const small = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('a[href]')]
+          .filter(el => !el.closest('.sr-only, .skip-link'))
+          .map(el => { const r = el.getBoundingClientRect(); return { t: (el.textContent || '').trim().slice(0, 30), w: Math.round(r.width), h: Math.round(r.height) }; })
+          .filter(x => x.w < 44 || x.h < 44));
+      expect(small).toEqual([]);
     });
   });
 }
 
-// Desktop-only: the pinned Work track (needs pointer:fine and width >= 64rem).
-test.describe('desktop Work track', () => {
-  test('1440x900: --work-x and active project change while scrolling #work', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === 'mobile', 'touch project never gets the pinned track');
-    const vp = { w: 1440, h: 900 };
-    await open(page, vp);
-    await waitForStudy(page);
-    const workTop = await page.evaluate(() => document.getElementById('work')!.getBoundingClientRect().top + window.scrollY);
-    const getX = () => page.evaluate(() => document.getElementById('work-track')!.style.getPropertyValue('--work-x'));
-    await wheelTo(page, vp, workTop + 150);
-    const x0 = await getX();
-    const a0 = await activeProject(page);
-    await wheelTo(page, vp, workTop + 1300);
-    const x1 = await getX();
-    const a1 = await activeProject(page);
-    testInfo.annotations.push({ type: 'info', description: `--work-x ${x0} -> ${x1}; active ${a0} -> ${a1}` });
-    expect(x1, '--work-x after scroll').not.toBe(x0);
-    expect(parseFloat(x1), '--work-x should be negative').toBeLessThan(0);
-    expect(a1, 'active project').not.toBe(a0);
+/* ------------------------------------------------------- live reduced-motion toggle */
+
+test.describe('live reduced-motion switch', () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test('switching mid-sequence keeps the reader near the same still, both ways', async ({ page }) => {
+    const w = watch(page);
+    await openSite(page);
+    await waitMotion(page);
+    await waitReady(page);
+    await seekTo(page, 0.6);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForFunction(() => document.documentElement.dataset.seq === 'static', undefined, { timeout: 5000 });
+    await page.waitForTimeout(300);
+    const top = await page.evaluate(() => document.querySelector('.seq__still[data-still="2"]')!.getBoundingClientRect().top);
+    expect(Math.abs(top - 64), `still 2 at ${top}`).toBeLessThan(40);
+    expect(await page.evaluate(() => (window as any).__seq ?? null)).toBeNull();
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.waitForFunction(() => document.documentElement.dataset.seq === 'motion', undefined, { timeout: 5000 });
+    await waitMotion(page);
+    await waitReady(page);
+    await page.waitForTimeout(300);
+    const p = await progress(page);
+    expect(Math.abs(p - 99 / 144), `progress after switching back is ${p}`).toBeLessThan(0.03);
+    expect(w.pageErrors).toEqual([]);
   });
 });
 
-// Mobile and tablet: native scroll-snap row, no transform.
-for (const vp of VIEWPORTS.filter((v) => v.w < 1024)) {
-  test(`${vp.w}x${vp.h}: Work row is a snap-scrolling row with no transform`, async ({ page }) => {
-    await open(page, vp);
-    await waitForStudy(page);
-    const info = await page.evaluate(() => {
-      const t = document.getElementById('work-track')!;
-      const cs = getComputedStyle(t);
-      return {
-        transform: cs.transform,
-        overflowX: cs.overflowX,
-        snapType: cs.scrollSnapType,
-        snapAlign: getComputedStyle(t.querySelector('.project')!).scrollSnapAlign,
-        scrollable: t.scrollWidth > t.clientWidth,
-        xVar: t.style.getPropertyValue('--work-x'),
-      };
+/* --------------------------------------------------------- blocked CDN */
+
+for (const vp of [VIEWPORTS[0], VIEWPORTS[3]]) {
+  test.describe(`blocked CDN at ${vp.width}x${vp.height}`, () => {
+    test.use({ viewport: vp });
+
+    test('page is readable when the CDN and font hosts are blocked', async ({ page }) => {
+      const w = watch(page);
+      await page.route(CDN_BLOCK, r => r.abort());
+      await openSite(page);
+      await page.waitForLoadState('load');
+      const r = await page.evaluate(() => ({
+        mode: document.documentElement.dataset.seq,
+        beats: [...document.querySelectorAll<HTMLElement>('[data-beat]')].map(el => ({ name: el.dataset.beat, op: getComputedStyle(el).opacity })),
+        h1: document.querySelector('h1')!.textContent,
+        nav: getComputedStyle(document.querySelector('.site-nav')!).display,
+      }));
+      expect(r.mode).toBe('static');
+      expect(r.h1).toBe('Architecture for a low sun.');
+      expect(r.nav).not.toBe('none');
+      for (const b of r.beats) expect(b.op, `${b.name} hidden`).toBe('1');
+      expect(w.pageErrors).toEqual([]);
+      expect(w.errors.filter(e => !/Failed to load resource/.test(e))).toEqual([]);
+      expect(w.failed.filter(u => !CDN_BLOCK.test(u))).toEqual([]);
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: `${SHOTS}/${vp.width}x${vp.height}-blocked.png` });
     });
-    expect(info.transform).toBe('none');
-    expect(['auto', 'scroll']).toContain(info.overflowX);
-    expect(info.snapType).toContain('x');
-    expect(info.snapAlign).toContain('start');
-    expect(info.scrollable, 'row overflows its box').toBeTruthy();
-    expect(info.xVar).toBe('');
-    await page.evaluate(() => {
-      document.getElementById('work-track')!.scrollLeft = 400;
+  });
+}
+
+/* --------------------------------------------------------- JavaScript disabled */
+
+for (const vp of [VIEWPORTS[0], VIEWPORTS[3], VIEWPORTS[4]]) {
+  test.describe(`no JavaScript at ${vp.width}x${vp.height}`, () => {
+    test.use({ viewport: vp, javaScriptEnabled: false });
+
+    test('page is readable without JavaScript', async ({ page }) => {
+      await page.goto('/', { waitUntil: 'load' });
+      const r = await page.evaluate(() => ({
+        mode: document.documentElement.getAttribute('data-seq'),
+        header: getComputedStyle(document.getElementById('site-header')!).position,
+        beats: [...document.querySelectorAll<HTMLElement>('[data-beat]')].map(el => ({ name: el.dataset.beat, op: getComputedStyle(el).opacity })),
+        h1: document.querySelector('h1')!.textContent,
+        posterW: (document.getElementById('seq-poster') as HTMLImageElement).naturalWidth,
+        scrollW: document.documentElement.scrollWidth,
+        inner: innerWidth,
+      }));
+      expect(r.mode).toBeNull();
+      expect(r.header).toBe('absolute');
+      expect(r.h1).toBe('Architecture for a low sun.');
+      expect(r.posterW).toBeGreaterThan(0);
+      for (const b of r.beats) expect(b.op, `${b.name} hidden without JS`).toBe('1');
+      expect(r.scrollW).toBeLessThanOrEqual(r.inner);
+      await expect(page.locator('#work h2')).toBeVisible();
+      await expect(page.locator('#contact a.contact__email')).toBeVisible();
     });
-    await page.waitForTimeout(400);
-    const left = await page.evaluate(() => document.getElementById('work-track')!.scrollLeft);
-    expect(left, 'row scrolled horizontally').toBeGreaterThan(0);
   });
 }

@@ -1,37 +1,28 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig } from '@playwright/test';
 
 const PORT = 4173;
 const BASE = `http://localhost:${PORT}`;
 
-// Headless chromium may lack WebGL; swiftshader lets the 3D scene render in CI and locally.
-const glArgs = ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
-
+// One worker only: the test machine has little free RAM and the sequence loads 145 frames per page.
 export default defineConfig({
   testDir: './tests',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 0,
   workers: 1,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [['list']],
   timeout: 180_000,
+  expect: { timeout: 15_000 },
   use: {
     baseURL: BASE,
-    trace: 'on-first-retry',
+    trace: 'off',
+    screenshot: 'off',
+    video: 'off',
   },
   projects: [
     {
       name: 'chromium',
-      use: {
-        ...devices['Desktop Chrome'],
-        launchOptions: { args: glArgs },
-      },
-    },
-    {
-      name: 'mobile',
-      use: {
-        ...devices['Pixel 7'],
-        launchOptions: { args: glArgs },
-      },
+      use: { browserName: 'chromium', headless: true },
     },
   ],
   webServer: {

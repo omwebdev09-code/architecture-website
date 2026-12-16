@@ -2,6 +2,174 @@
 
 Latest entry first. Every agent appends an entry when it finishes: who, what changed, why, decisions made and rejected, test status.
 
+## Entry 16: Frame timing checked in a visible browser (Claude Sonnet 5.5), 2026-12-15
+
+No site files changed. On the user's laptop, Browser pane visible, 826×734: median 16.7 ms, p95 17.2 ms, max 17.5 ms, no frame over 20 ms (6 s down, 4 s up, 1.2 s full pass). Start, end and Work looked right at 1280×720. Cold-network loading and real phones are still untested.
+
+---
+
+## Entry 15: Playwright suite rewritten for the sequence build (Claude Haiku 5.5, tests), 2026-12-15
+
+**What changed**
+- `tests/site.spec.ts`: replaced the three.js tests with 102 tests written against claude.md section 5 and 6. Viewports 1440x900, 1280x720, 768x1024, 390x844, 320x640, 844x390.
+  - Per viewport, motion: no console errors, page errors or failed requests; the three pinned CDN files load (200); poster first and canvas on only after the poster loaded; first frame requests are the coarse pass (1, 9, 17, ...); all 145 frames fetched, none failed; canvas drawn and never blank; wheel down advances the frame, wheel up returns the first frame; beats at 15 points: range, opacity, no overlap, inside the screen, text 15px+; only Lenis smooths (no `scroll-behavior: smooth`, one sticky element, no ScrollTrigger pins); header links move focus and land the section at the header edge; Tab order and 2px focus ring; the focused "See the three buildings" link brings its beat into view; no horizontal overflow at four points and at the page bottom; tap targets 44x44; CLS under 0.02; footer sentences; Method, Practice, Contact have 48px+ above and below their text, with screenshots.
+  - Static (reduced motion) per viewport: no pin, no Lenis, poster and two stills shown, all four beats at opacity 1; static CLS; header links; tap targets.
+  - Live switch mid-sequence (1440x900): motion to static lands on still 2; back to motion returns to progress 0.69.
+  - CDN and font hosts blocked (1440x900, 390x844): static mode, text visible, no uncaught errors.
+  - JavaScript disabled (1440x900, 390x844, 320x640): readable, header absolute, beats visible.
+- `playwright.config.ts`: one chromium project (the Pixel 7 project and the swiftshader flags are gone; the sequence is 2D canvas), one worker, list reporter only, `reuseExistingServer`.
+- `style.css`: one stale comment corrected (the header state comes from a ScrollTrigger, not an IntersectionObserver). No rule changed.
+- No bugs in index.html, script.js or style.css were found by the suite, so no site code changed.
+
+**Decisions**
+- Beat checks read computed opacity after real scrolling (Lenis `scrollTo` immediate, then ScrollTrigger progress confirmed), not the GSAP timeline.
+- Canvas checks use an 8x8 brightness grid from `getImageData`; "returns" means the grid is within 4 of the first frame.
+- Spacing: the screenshots at 1440x900 (Method, Contact) and 320x640 (Method) and 390x844 (Practice) show no text touching a rule or an edge. Element screenshots show the fixed header and the skip link at odd spots; they are capture artifacts (checked with a live scroll: the skip link sits at top -47 px, the header is solid).
+
+**Test status**
+- Run: `npx playwright test --workers=1`, the Playwright Chromium build already installed (chromium-1259, nothing downloaded). 102 passed, 0 failed, 3.7 min. No second run was started while it ran.
+- Headless frame timings were not reported (software rendering here).
+
+**Not tested or still open**
+- Mutation check (breaking a beat range to see the test fail) was not run; the assertions read computed values.
+- Contrast of beat text over the picture is not in the suite (Entry 14 sampled it by hand).
+- Cold or throttled network and LCP are not measured. The suite uses the real CDN and Google Fonts (network needed).
+- At 844x390 the "Skerrie House" beat box ends 1 px below the screen bottom (391 vs 390). It is within the test's 1 px tolerance; the text itself was not checked for clipping.
+- Code review only, not reproduced: in `script.js` `decodeFrame`, a failed decode resets the frame to FETCHED without calling `pump()`; it retries on the next position change. Harmless in practice, not changed.
+
+---
+
+## Entry 14: Design and copy pass (Claude Sonnet 5.5), 2026-12-15
+
+**What changed**
+- `style.css`: intro beat on wide screens is now H1 on one line in the sky and lede low over the grass (fixes the lede crossing the roofline); beat type and placement; stronger bottom scrim; lighter fact labels over the picture; short-landscape rules; header links and wordmark 44px, tighter nav under 352px; Work (full-measure image, name and text left, facts right), Method (three-column schedule), Practice, Contact, Footer laid out.
+- `index.html`: copy matched to the pictures (no shore path, no compass bearing at Kettleness, no "same light at 16:00" at Annat); window beat heading is now an `h2`; project markup is `.project__text > .project__intro + dl`. Footer unchanged.
+- `script.js`: `keepPlace` maps a pinned position to the matching still and back instead of jumping to the top.
+
+**Decisions**
+- No entrance effects, captions or new scroll effects below the sequence.
+- Rejected: two-column intro, or a smaller H1 stacked with the lede in the sky (the sky is too shallow in 1024x768 and 900x700).
+
+**Test status** (Browser pane)
+- Sampled contrast (98th percentile background under each beat text, several progress points): at least 4.5:1 at 1440x900, 1280x720, 1024x768, 900x700, 768x1024, 390x844, 320x640. At 844x390 at least 4.5:1 after the short-landscape rules.
+- No horizontal overflow; no link under 44x44 in the header and beats. Reduced-motion switch at progress 0.1 / 0.6 / 0.95 lands on stills 1 / 2 / 3 and returns to 0 / 0.69 / 1.
+- Screenshots of the beats, Work, Method, Practice, Contact, static mode. No console errors. `tests/` not run (obsolete). Frame timing not re-measured (no new per-frame work).
+
+**Open**
+- Haiku: rewrite tests against claude.md section 5.
+- 768x1024 portrait leaves an empty band under the beat text.
+- Font fallback metrics and cold-network loading still unmeasured.
+
+---
+
+## Entry 13: Sequence rebuild, core (Claude Opus 5.5), 2026-12-15
+
+**What changed**
+- `index.html` rewritten: inline head motion gate (`html[data-seq]`), header (Work, Practice, Contact), `#sequence` with `<picture>` poster (frame 1, mobile source), canvas, loading line, sr-only description, four beats with `data-show` ranges, two static-only stills (frames 100, 145); Work as three stacked articles with WebP images; Method, Practice, Contact kept; footer keeps the fiction sentence and adds an AI-image sentence. three.js, importmap, SVG drawings, readout and pose buttons removed.
+- `style.css` rewritten: palette A tokens, base, header, full sequence section (static default, motion layout, narrow/portrait picture-top layout, scrims), plain drafts for Work/Method/Practice/Contact/Footer.
+- `script.js` rewritten: `CONFIG`, `SequencePlayer`, Lenis + GSAP ticker + ScrollTrigger driver, beat timeline, header state, anchor links with focus, live reduced-motion switch, test hook.
+- `assets/img/`: new WebP copies of the four PNG stills (900/960 and 1600/1672 wide, 39 to 163 KB). Originals untouched.
+- `claude.md` replaced with the current contract.
+
+**Decisions**
+- Pin with CSS sticky; ScrollTrigger only measures. Beats are one GSAP timeline with `scrub: true`.
+- Keep every compressed frame as a Blob (7.3 MB); decode only a direction-aware window plus every 8th frame; draw the nearest decoded frame if the wanted one is missing.
+- Cross-blend kept: at a 50% blend (frames 100/101) lamp, chair legs and mullions show no doubling.
+- Canvas backing capped at the source crop's pixel count (e.g. 951×724 for a 1009×768 css box at DPR 1.25); the compositor upscales.
+- Beats keep opacity only (not visibility) so screen readers get all text; focusing the faded link scrolls to its beat.
+- Header state from a ScrollTrigger, not an IntersectionObserver (IO never fires when Work lands exactly on the header edge).
+- End beat on wide screens: facts in one row in the dark band under the window (in two columns the labels sat on the bright window).
+- Rejected: canvas DPR above source resolution (no gain), decoding all 145 bitmaps (~540 MB), `visibility` toggles on beats, IO-based header.
+
+**Test status** (Browser pane on the user's laptop: Intel UHD 0x8A56, Ice Lake; DPR 1.25)
+- Scripted Lenis scroll, pane visible: 6 s down + 3 s up, 539 frames, p50 16.7 ms, p95 17.2, max 17.3, 0 frames over 20 ms; draw call 0.1 ms p50, 0.3 max (CPU side only). Whole sequence in 1 s each way: p95 16.8, max 16.8, 0 fallbacks. Max 35 bitmaps decoded; average decode 11 ms (off main thread).
+- With the pane hidden the same runs show 33 ms frames and 430+ ms stalls: browser throttling, not the page.
+- Load from localhost (warm cache): all 145 frames in 420 ms; CLS 0.0001; 7.66 MB desktop set. LCP was not reported in the pane; cold or throttled network not measured.
+- Checked by screenshot: start, house beat, window beat, end, Work, phone 375×812 (mobile set, picture top, lamp and loom both in frame at the end), static mode, switch back to motion keeps the reader's section, header links move focus, Tab order and focus ring.
+- No console errors. `tests/` not run (obsolete).
+
+**Open**
+- Sonnet: final copy, beat placement, Work/Method/Practice/Contact layout. The desktop intro lede crosses the roofline in narrow landscape windows.
+- Static mode switching from inside the sequence jumps to the page top rather than the matching still.
+- Haiku: rewrite tests against claude.md section 5.
+
+---
+
+## Entry 12: Watermarks patched out of desktop frames (Claude Sonnet 5.5), 2026-12-15
+
+At the user's request (after being told Kling's terms may require the marks), re-extracted `assets/sequence/` (145 frames, 7.3 MB): `delogo` on the "AI" badge, and a per-pixel inpaint of the "KlingAI 4.0" logo (temporal-minimum mask, script was temporary). `sequence-mobile/` already crops both out. `house.mp4` is unchanged. Re-run if the video is replaced.
+
+---
+
+## Entry 11: Images chosen, unused assets removed (Claude Sonnet 5.5), 2026-12-15
+
+No site files changed. Project images in `assets/source/`: `kettleness.png`, `annat-street.png` (sawtooth version). At the user's request, sent to the Recycle Bin: two rejected Annat images, `3d models/`, `models/`, `tools/` (the three.js/`.glb` direction in Entries 7 and 8 is dropped). Plan for the canvas build (one pinned sequence, Lenis + ScrollTrigger, vertical Work section) is waiting for approval.
+
+---
+
+## Entry 10: Source video checked (Claude Sonnet 5.5), 2026-12-15
+
+No site files changed. Sources in `assets/source/`: `house.png` (start), `house-end.png` (end), `house.mp4` (Kling, 1284x724, 24 fps, 145 frames, 6.04 s, H.264 with audio). One continuous push-in, no cuts, no visible warping in sampled frames, no stalls. Carries "KlingAI 4.0" (bottom right) and "AI" (top left) marks. User approved FFmpeg 9.0.2 (Gyan essentials, winget). Extracted all 145 frames: `assets/sequence/frame-%04d.webp` (1284x724, q80, 7.7 MB) and `assets/sequence-mobile/` (centre crop 960x724, q76, 5.0 MB; the crop drops both marks), with BT.709 to BT.601 conversion. Re-run if a new `house.mp4` arrives.
+
+---
+
+## Entry 9: New game plan from the user (Claude Sonnet 5.5), 2026-12-15
+
+No site files changed. The user replaced the three.js, `.glb` and Blender directions with: an AI-made video (ChatGPT still, then Kling image-to-video) cut into WebP frames with FFmpeg and scrubbed on a canvas by GSAP ScrollTrigger. Vanilla HTML/CSS/JS, no three.js. Placeholders until the user supplies the video. Explain before major structural changes. Plan proposed, waiting for approval.
+
+---
+
+## Entry 8: Build paused to try Blender (Claude Sonnet 5.5, for Opus 5.5), 2026-12-15
+
+**What changed**
+- The user approved the three.js build, then asked to pause and try Blender. The Opus agent was stopped partway. `index.html`, `style.css` and `script.js` are unchanged.
+- Left behind: `tools/build-model.mjs` (model shrinker), `tools/_viewer.html`, `models/house.glb` (10.3 MB) and `models/house.glb.gz` (6.0 MB), `.claude/launch.json`. These are unverified: no visual check of the shrunk model was reported.
+- The user has installed Blender 5.3.1 (`C:\Program Files\Blender Foundation\Blender 5.3`).
+
+**Test status**
+- Not run.
+
+---
+
+## Entry 7: Feasibility check of the user's model (Claude Sonnet 5.5), 2026-12-15
+
+**What changed**
+- No site files changed. Tested `3d models/modern_house.glb` in a throwaway page (scratch folder) with three@0.169.0 GLTFLoader.
+
+**Findings**
+- 71 MB (18.6 MB gzipped), 1.19M triangles, 296 meshes, 53 materials, 26 small textures (1 MB total). No compression extensions, no cameras, no animation.
+- On Intel UHD at 800x600: loads in 0.4 s from localhost, renders with shadows in 10 to 14 ms. A clipping-plane section shows furnished interiors; first cut render took 811 ms (likely shader compile, so precompile). No ink poché tested.
+- Licence CC BY 4.0, "modern house" by qurbanova.irade, https://sketchfab.com/3d-models/modern-house-5dd761507e3548b19f186207cde65fbb. The footer must credit it and note changes.
+- Feasible with Lenis, GSAP, ScrollTrigger and three.js; Blender not needed for this.
+
+**Open**
+- Compression needs a tool download (gltf-transform); ask first.
+- The model is a four-storey house, so the Skerrie House copy and data no longer fit. Waiting for user approval of the plan.
+
+---
+
+## Entry 6: Test rerun and change of direction (Claude Sonnet 5.5), 2026-12-15
+
+**What changed**
+- No site files and no test files changed. Added an empty `models/` folder for the user's `.glb` files.
+- Unzipped the user's `three.js-master.zip` (r187 source) to `C:\Users\aarti\Downloads\three.js-unpacked`, outside the project. Nothing in it was run. The site still loads three@0.169.0 from the CDN.
+- `claude.md` section 12 marked as superseded.
+
+**Test status**
+- `--project=chromium`, all five viewports: 65 passed, 4 skipped (contrast is measured at 1440 only), 0 failed. The `mobile` project was not run.
+- The earlier failures were mostly 180 s timeouts. Likely cause (not proven): four Playwright runs from the stopped Haiku session were running at once. They had ended by the time of this run.
+- Frame p95 of 183 to 733 ms is headless software rendering and says nothing about real performance.
+- Test weaknesses: blocked-CDN test uses `toBeVisible`, which passes at opacity 0; native-scroll test would also pass if Lenis handled the wheel; the frame test asserts nothing; the `mobile` project repeats desktop sizes on an emulated high-density phone.
+
+**Decisions (user)**
+- Palette A, dark slate: `#12171B` ground, `#232B31`, `#9DA9AE` secondary, `#E9ECEA` text, `#F0A65A` accent. Not applied yet.
+- Redesign the site around `.glb` models the user will supply, toward modern architecture. Ask before using Blender. No download made.
+
+**Open**
+- Waiting for the model files and their source/licence. Plan the redesign after opening them.
+
+---
+
 ## Entry 5: Decision, move toward Blender-rendered frames (Claude, orchestrator), 2026-12-15
 
 **Context**
