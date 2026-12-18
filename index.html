@@ -69,6 +69,9 @@
 
         <p class="sr-only" id="seq-desc">A film of Skerrie House at dusk. A long, low house clad in charred larch stands on rough grass by the sea, with one large lit window in the middle of its front. As you scroll, the view walks up the stone path until the window fills the screen and the room behind it shows: a table, a floor lamp and a weaving loom.</p>
 
+        <!-- Skip the film: a real link (works without JS); hidden in static mode, where the stills are normal page content. -->
+        <a class="seq__skip" href="#work" data-skip>Skip to content</a>
+
         <!-- Beats: one at a time while pinned. data-show = "fadeInStart fadeInEnd fadeOutStart fadeOutEnd" as section progress 0..1.
              Use 0 0 for a beat that starts visible, 1 1 for one that stays. -->
         <div class="seq__beat seq__beat--intro" data-beat="intro" data-show="0 0 0.12 0.18">
@@ -164,7 +167,7 @@
         <div class="project__text">
           <div class="project__intro">
             <h3 class="project__name" id="annat-street-title">Annat Street Reading Room</h3>
-            <p>An extension to a brick branch library, built for reading rather than browsing. Each tooth of the steel roof is glazed on its north side only, so no sunbeam crosses a page. By the middle of a December afternoon the oak tables need their lamps.</p>
+            <p>An extension to a brick branch library, built for reading rather than browsing. Each tooth of the steel roof has a long window set into its upright face, above a wall of pale brick. In December the noon sun stands only <span class="mono">10.1°</span> over Dundee, and by about <span class="mono">15:40</span> the oak tables need their lamps.</p>
           </div>
           <dl class="project__data">
             <div><dt>Place</dt><dd>Dundee, <span class="mono">56.5°N</span></dd></div>

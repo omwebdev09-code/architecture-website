@@ -286,7 +286,7 @@ for (const vp of VIEWPORTS) {
       await openSite(page);
       await waitMotion(page);
       await waitReady(page);
-      const names = ['Skip to content', 'Ord & Lisle', 'Work', 'Practice', 'Contact', 'See the three buildings'];
+      const names = ['Skip to content', 'Ord & Lisle', 'Work', 'Practice', 'Contact', 'Skip to content', 'See the three buildings'];
       const seen: string[] = [];
       for (let k = 0; k < names.length; k++) {
         await page.keyboard.press('Tab');
@@ -459,6 +459,7 @@ for (const vp of VIEWPORTS) {
       const small = await page.evaluate(() =>
         [...document.querySelectorAll<HTMLElement>('a[href]')]
           .filter(el => !el.closest('.sr-only, .skip-link'))
+          .filter(el => el.getClientRects().length > 0) // .seq__skip is display:none in static mode
           .map(el => { const r = el.getBoundingClientRect(); return { t: (el.textContent || '').trim().slice(0, 30), w: Math.round(r.width), h: Math.round(r.height) }; })
           .filter(x => x.w < 44 || x.h < 44));
       expect(small).toEqual([]);

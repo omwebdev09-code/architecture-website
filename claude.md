@@ -50,7 +50,7 @@ Dark palette A: `--ground #12171B`, `--panel #232B31`, `--secondary #9DA9AE`, `-
 | `assets/sequence-mobile/` | 960×724 centre crop, 5.0 MB | narrow/portrait set |
 | `assets/img/*.webp` | web copies of the PNG stills (house, house-end, kettleness, annat-street; two widths each) | made with FFmpeg from `assets/source/` |
 | `assets/source/` | originals (PNG stills, `house.mp4`). **Never modify.** | |
-| `tests/`, `playwright.config.ts` | Haiku only. Tests are written for the old three.js page and are obsolete | |
+| `tests/`, `playwright.config.ts` | Haiku only. `site.spec.ts` (104 tests, sections 5 and 6), `quality.spec.ts` (8: beat contrast 4.5:1 at six viewports, cold network, LCP) and `links.spec.ts` (18: link glide timing and landing, back/forward, wheel, skip button, reduced motion). 130 pass, one worker, Chromium | |
 
 Libraries from pinned jsDelivr URLs: `lenis@1.3.30` (css + js), `gsap@3.15.1` + ScrollTrigger. No three.js, no importmap, no new dependencies. `node_modules/` holds local reference copies only.
 
@@ -69,6 +69,7 @@ Libraries from pinned jsDelivr URLs: `lenis@1.3.30` (css + js), `gsap@3.15.1` + 
 | `#seq-progress` | thin loading line (`--seq-loaded` 0..1) |
 | `#seq-desc` | sr-only description; the section's `aria-describedby` |
 | `[data-beat]` | the four text beats `intro`, `house`, `window`, `arrive`. `data-show="a b c d"`: fade in over progress a→b, fade out over c→d (`0 0` = visible from the start, `1 1` = stays) |
+| `a.seq__skip[data-skip]` | "Skip to content" link inside `#seq-stage`, `href="#work"`. Right edge, vertically centred, motion mode only (`display:none` in static mode). A normal in-page link, so it glides through `go()` |
 | `.seq__still[data-still]` | stills 2 and 3 (frames 100 and 145), shown only in static mode |
 | `#work`, `#method`, `#practice`, `#contact` | sections, `tabindex="-1"` so header links can move focus |
 | `[data-project]` | the three `<article>`s: `skerrie-house`, `kettleness`, `annat-street` |
@@ -86,6 +87,7 @@ Layout of the beats: on wide landscape the intro is a full-height flex column (H
 - **Drawing**: only when the quantised position changes (frame index × 12 blend levels) or a nearer frame finishes decoding. Neighbouring frames are cross-blended for in-between positions (checked by eye at 50%: no visible ghosting). No allocations or layout reads per frame.
 - **Canvas**: cover fit with `CONFIG.focus` (object-position semantics, same as the poster's `object-position`). Backing store = min(css × DPR, source pixels in the crop), so never more than the 724 px source; the compositor upscales. Sized by a ResizeObserver that redraws in the same callback. svh units keep mobile URL-bar changes from resizing anything; `ScrollTrigger.config({ ignoreMobileResize: true })`.
 - **Modes**: motion needs Lenis + gsap + ScrollTrigger + createImageBitmap and no reduced-motion preference. Reduced motion toggles live (`keepPlace` holds the reader's section across the switch; inside the sequence it maps to the nearest still, frames 1/100/145, and back); static mode destroys Lenis, triggers, bitmaps and fetches. If script.js never boots, the head script falls back to static after 8 s. Test hook: `window.__seqForceStatic(true|false)` runs the same path as a reduced-motion change. `window.__seq` exposes `{ player, lenis, st, config }` and `player.stats` for measurement.
+- **Link scrolling**: one function `go(dest, { immediate })` in script.js. Every `a[href^="#"]` click and `popstate` goes through it: Lenis `scrollTo` with duration `clamp(0.6, 0.5 + 0.25 * distance / viewport height, 0.9)` s, ease-in-out, `force: true`; instant only for a hash on load, static mode (reduced motion), or zero distance; coarse pointers use `window.scrollTo({ behavior: 'smooth' })`. A wheel or key during a glide cancels it (`cancelGlide`); the stepper ignores `settle()` while a glide runs. `history.scrollRestoration` is `manual` while the page is shown.
 - **Navigation**: in-page links go through `lenis.scrollTo` (honours `scroll-padding-top`) and then move focus to the target (`tabindex="-1"`). Keyboard focus inside a faded beat scrolls to where that beat is fully shown.
 
 ## 7. How to run
@@ -96,6 +98,6 @@ Layout of the beats: on wide landscape the intro is a full-height flex column (H
 ## 8. Open questions
 
 1. User review of the Sonnet copy and layout pass (WORKLOG 14).
-2. `tests/` target the removed three.js page; Haiku must rewrite them against section 5.
+2. LCP is the intro H1 (`#seq-title`) on fast loads, not the poster; `quality.spec.ts` accepts either and asserts under 2500 ms on localhost.
 3. Font fallback metric overrides are estimates; measure.
-4. Cold-network loading (throttled) has not been measured.
+4. Cold-network loading is tested with 150 ms per frame only; real throttled networks and real phones are untested.

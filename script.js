@@ -3,7 +3,7 @@
    1. Config         frame set, count, filename pattern, loader and window sizes
    2. Player         fetch -> Blob, sliding window of decoded ImageBitmaps, canvas draw
    3. Motion         Lenis + GSAP ticker + ScrollTrigger (one frame driver), beats
-   4. Navigation     in-page links through Lenis, focus moves to the target
+   4. Navigation     go(): every in-page link and back/forward glide 0.6-0.9 s, focus moves to the target
    5. Boot           mode switching (motion / static), live reduced-motion toggle
    No allocations and no layout reads in the per-frame path (tick -> update -> draw).
    ========================================================================= */
@@ -473,6 +473,8 @@ function createStepper(st) {
 
   function wheel({ deltaY: d, event }) {
     if (event.type !== 'wheel' || event.ctrlKey || !d) return true;
+    // A wheel during a link glide stops the glide; the wheel then counts as a new gesture.
+    if (glide.on) { cancelGlide(); lastAt = -1e9; }
     const now = performance.now(), size = Math.abs(d), dir = Math.sign(d);
     // New gesture: after a pause, on a change of direction, or a wheel still turning after the step ended.
     const fresh = now - lastAt > QUIET || dir !== lastDir || (now - stepAt > DUR * 900 && size >= 40 && size >= lastSize);
@@ -493,7 +495,9 @@ function createStepper(st) {
     if (space && e.target.closest('a, button, input, textarea, select, [contenteditable]')) return;
     const dir = e.key === 'ArrowDown' || e.key === 'PageDown' || (space && !e.shiftKey) ? 1
       : e.key === 'ArrowUp' || e.key === 'PageUp' || (space && e.shiftKey) ? -1 : 0;
-    if (!dir || free(here(), dir * window.innerHeight * 0.9)) return;
+    if (!dir) return;
+    cancelGlide();
+    if (free(here(), dir * window.innerHeight * 0.9)) return;
     e.preventDefault();
     if (!e.repeat || !moving()) step(dir);
   }
@@ -501,7 +505,7 @@ function createStepper(st) {
   /* Scrollbar drags and other native scrolls: once they pause, settle on the nearest point. */
   function settle() {
     clearTimeout(settleTimer);
-    if (lenis.isScrolling === 'native') settleTimer = setTimeout(() => {
+    if (lenis.isScrolling === 'native' && !glide.on) settleTimer = setTimeout(() => {
       const y = window.scrollY;
       if (y > workY() - 2) return;
       const near = stops().reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a));
@@ -592,6 +596,7 @@ function startMotion() {
 
 function stopMotion() {
   const { gsap } = window;
+  cancelGlide();
   gsap.ticker.remove(motion.tick);
   motion.mobileMq.removeEventListener('change', motion.onMobileChange);
   motion.tl.scrollTrigger && motion.tl.scrollTrigger.kill();
@@ -645,11 +650,59 @@ function keepPlace(change) {
 
 
 /* -------------------------------------------------------------------------
-   4. Navigation: in-page links scroll through Lenis when it runs, then move focus.
+   4. Navigation: every in-page link (a[href^="#"]) and back/forward go through go():
+      a visible Lenis glide of 0.6 to 0.9 s on mouse/trackpad, a native smooth scroll on
+      touch, an instant jump in static mode, on load with a hash, or for zero distance.
    ------------------------------------------------------------------------- */
+const glide = { on: false, token: 0 };   // a link glide is running (the stepper stands aside)
+const coarseMq = matchMedia('(pointer: coarse)');
+const easeInOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(2 - 2 * t, 3) / 2);
+
 function focusTarget(el) {
   if (!el.hasAttribute('tabindex') && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) el.setAttribute('tabindex', '-1');
   el.focus({ preventScroll: true });
+}
+
+/* Scroll position that puts el under the fixed header (honours scroll-padding-top). #top is 0. */
+function targetY(el) {
+  if (!el || el.id === 'top') return 0;
+  const pad = parseFloat(getComputedStyle(root).scrollPaddingTop) || 0;
+  const max = Math.max(0, root.scrollHeight - window.innerHeight);
+  return Math.min(max, Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY - pad)));
+}
+
+/* Stop a running glide where it is (a wheel, key or mode change took over). */
+function cancelGlide() {
+  if (!glide.on) return;
+  glide.on = false;
+  glide.token++;
+  if (motion.on) motion.lenis.reset();
+}
+
+/* The one scroll for links and history. dest: a y in px or an element. */
+function go(dest, { immediate = false } = {}) {
+  const y = typeof dest === 'number' ? dest : targetY(dest);
+  const dist = Math.abs(y - window.scrollY);
+  const token = ++glide.token;
+  glide.on = false;
+  if (immediate || dist < 1 || !motion.on) {
+    if (motion.on) motion.lenis.scrollTo(y, { immediate: true, force: true });
+    else window.scrollTo({ top: y, behavior: 'instant' });
+    return;
+  }
+  if (coarseMq.matches) {
+    // Touch: the browser's own smooth scroll; Lenis (syncTouch) follows the native scroll events.
+    window.scrollTo({ top: y, behavior: 'smooth' });
+    return;
+  }
+  const duration = Math.min(0.9, Math.max(0.6, 0.5 + 0.25 * dist / window.innerHeight));
+  glide.on = true;
+  motion.lenis.scrollTo(y, {
+    duration,
+    easing: easeInOut,
+    force: true,
+    onComplete: () => { if (glide.token === token) glide.on = false; },
+  });
 }
 
 document.addEventListener('click', e => {
@@ -659,23 +712,31 @@ document.addEventListener('click', e => {
   const target = id ? document.getElementById(id) : null;
   if (!target) return;
   e.preventDefault();
-  const focusEl = id === 'top' ? section : (id === 'main' ? document.getElementById('main') : target);
+  const focusEl = id === 'top' ? section : target;
   if (location.hash !== '#' + id) history.pushState(null, '', '#' + id);
-  if (motion.on) {
-    motion.lenis.scrollTo(id === 'top' ? 0 : target, {
-      immediate: id === 'main',
-      onComplete: () => focusTarget(focusEl),
-    });
-  } else {
-    if (id === 'top') window.scrollTo(0, 0); else target.scrollIntoView();
-    focusTarget(focusEl);
-  }
+  go(target);
+  focusTarget(focusEl);   // preventScroll: the glide does the moving
+});
+
+/* Back/forward between hashes: the same glide. The browser must not jump there first. */
+if ('scrollRestoration' in history) {
+  history.scrollRestoration = 'manual';
+  // Reloads and returns from other pages still get the browser's own position restore.
+  window.addEventListener('pagehide', () => { history.scrollRestoration = 'auto'; });
+  window.addEventListener('pageshow', () => { history.scrollRestoration = 'manual'; });
+}
+window.addEventListener('popstate', () => {
+  const id = location.hash.slice(1);
+  const el = id ? document.getElementById(id) : null;
+  if (id && !el) return;
+  go(el || 0);
 });
 
 /* Keyboard focus inside a beat that is faded out (e.g. the "See the three buildings" link):
-   scroll to where that beat is fully shown, so focus is never on invisible text. */
+   scroll to where that beat is fully shown, so focus is never on invisible text.
+   Mouse clicks (no :focus-visible) and link glides are left alone. */
 section.addEventListener('focusin', e => {
-  if (!motion.on) return;
+  if (!motion.on || glide.on || !e.target.matches(':focus-visible')) return;
   const beat = e.target.closest('[data-beat]');
   if (!beat) return;
   const [a, b, c, d] = (beat.dataset.show || '0 0 1 1').split(/\s+/).map(Number);
@@ -705,6 +766,20 @@ function applyMode(initial) {
 }
 
 applyMode(true);
+
+/* Page load with a hash: jump there at once (no glide), and again once the fonts have
+   settled the layout, unless the reader has already moved. */
+if (location.hash.length > 1) {
+  const el = document.getElementById(location.hash.slice(1));
+  if (el) {
+    go(el, { immediate: true });
+    const landed = window.scrollY;
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => {
+      if (Math.abs(window.scrollY - landed) < 2) go(el, { immediate: true });
+    });
+  }
+}
+
 reduceMq.addEventListener('change', () => applyMode(false));
 /* Same path as a live reduced-motion change; for tests that cannot emulate the media query. */
 window.__seqForceStatic = on => { forcedStatic = !!on; applyMode(false); };

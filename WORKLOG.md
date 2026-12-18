@@ -2,6 +2,69 @@
 
 Latest entry first. Every agent appends an entry when it finishes: who, what changed, why, decisions made and rejected, test status.
 
+## Entry 22: Link scrolling, skip button, deploy (Claude Sonnet 5.5 coordinating; Opus 5.5 script.js; Sonnet 5.5 skip button; Haiku 5.5 tests), 2026-12-17
+
+**What changed**
+- `script.js`: `go(dest, { immediate })` is the one in-page scroll function (Lenis `scrollTo`, duration `clamp(0.6, 0.5 + 0.25 * distance / vh, 0.9)`, ease-in-out, `force: true`; instant only for load-with-hash, reduced motion, zero distance; `window.scrollTo` smooth on touch). Every `a[href^="#"]` click and `popstate` goes through it. A wheel or key during a glide cancels it; the stepper ignores `settle()` while gliding. `history.scrollRestoration = 'manual'` while shown.
+- `index.html`, `style.css`: `a.seq__skip[data-skip]` "Skip to content" link to `#work`, right edge of the hero, vertically centred, 135x44, text on `--panel`, about 11:1; `display:none` in static mode. No overlap with beat text at six viewports.
+- Tests: `tests/links.spec.ts` (18); `site.spec.ts` tab-order list gained "Skip to content" and the static tap-target test ignores `display:none` links. Rest-point math in the wheel test now matches `createStepper`.
+- `CLAUDE.md`: new hook, link-scroll contract, test list.
+
+**Measured (Chromium, quiet machine)**: arrival 0.80 to 0.86 s for long trips (0.5 to 0.6 s for trips under 700 px), 18 to 19 distinct positions, no backward movement, landing within 2 px, hash and focus correct. Full suite 130 of 130.
+
+**Decisions**
+- The stepper moves one rest point per wheel gesture (ten quick notches = one gesture). A diagnosis called that a bug; it is the documented behaviour and was left alone.
+- Distinct-position floor is 10 for trips under 2000 px, 15 above.
+
+**Not resolved**
+- Edge (scratch config, `msedge` channel): 16 of 18 links tests passed; "See the three buildings" from the bottom once stopped at 10943 of 5336 after 3 movements, and a few glides counted 13 to 14 distinct positions. A repeat investigation was stopped at the user's request to deploy, so the cause (real interruption or sampler or load) is unknown. Under heavy machine load (other browsers running) "header Contact glides from top" also counts 11 to 14 distinct positions in Chromium; on a quiet machine it counts 19.
+- Real phones, throttled networks, watermark and Kling terms, stray `deploy` Worker (not deleted).
+
+**Deployed** to https://ord-lisle.omwebdev09.workers.dev from a staged folder with the public files only (see Entry 19). Committed locally; not pushed to GitHub.
+
+---
+
+## Entry 21: Link and history scroll tests (Claude Haiku 5.5), 2026-12-17
+
+**Who:** Haiku 5.5, tests only.
+
+**What changed**
+- `tests/links.spec.ts` (new): 18 tests, Chromium, one worker, 1440x900, motion mode unless stated. Glide arrival, monotonic movement, landing within 2 px, hash and focus for the six in-page links (header Work/Practice/Contact, skip button, "See the three buildings", wordmark) from top and bottom; zero-distance click; back/forward; ten 120 px wheel notches; wheel interrupting a glide; reduced motion (one jump, skip hidden); skip button size, text and landing. Every test fails on any console or page error (favicon 404 ignored). Samples scrollY every 50 ms from a timer inside the page.
+- No site file touched. Nothing committed.
+
+**Test status**
+- Superseded by Entry 22 (the 14 failures were test faults, fixed there).
+
+---
+
+## Entry 20: Open items pass: copy, tablet band, contrast, new tests (Claude Sonnet 5.5 coordinating; Opus 5.5 CSS; Sonnet 5.5 copy; Haiku 5.5 tests), 2026-12-17
+
+**What changed**
+- `index.html`: Annat Street sentence rewritten. "Glazed on its north side only, so no sunbeam crosses a page" is gone (the picture shows no compass direction). It now says each tooth has a long window in its upright face above pale brick, and gives the December noon altitude (10.1 degrees) and dark by about 15:40.
+- `style.css`: (1) Opus: portrait screens at 5:8 or wider (tablets) get `--seq-media-h: 100svh`, which removes the empty band at 768x1024 (band 186 px to 0). Phones keep 78svh/68svh. The narrow/portrait query is unchanged. (2) Opus: the top scrim under `html[data-seq="motion"] .seq__media::after` on portrait now ends at `max(30%, header + 8.5rem)`, so the two-line intro H1 at 320x640 goes from 3.76:1 to 7.1:1 or better; other sizes 5.8:1 or better.
+- `tests/quality.spec.ts` (new, Haiku): beat contrast at 1440x900, 1280x720, 768x1024, 390x844, 320x640, 844x390 (4.5:1); cold network (150 ms per frame, poster first); LCP under 2500 ms.
+- `CLAUDE.md`: tests row and open questions updated.
+
+**Decisions**
+- LCP: the intro H1 paints before the picture, so it is the LCP element on a fast load. The test accepts the poster or `#seq-title` rather than forcing the poster. Rejected: delaying the H1 to make the image the LCP.
+- The first contrast failure on "See the three buildings" (1.70:1) was a test fault: the hiding style left the orange underline visible. Fixed in the test with `text-decoration-color: transparent`.
+
+**Test status**: full suite 112 passed, 0 failed (104 site + 8 quality), one worker, Chromium, 4.3 min. Not tested: real phones, real throttled networks.
+
+**Open**: phone scroll and pan on a real phone; watermark and Kling terms; the stray `deploy` Worker (needs the user's OK to delete); not deployed, not committed. Phones keep a smaller gap under the picture (about 19 to 103 px) and the sky above the house is slightly darker on portrait screens. Look at both on a real phone.
+
+---
+
+## Entry 19: Deployed to Cloudflare (Claude Haiku 5.5), 2026-12-17
+
+Live at https://ord-lisle.omwebdev09.workers.dev (new Worker `ord-lisle`, assets only; no Wrangler config, so `cf` was used). Staged a copy with only the public files: index.html, style.css, script.js, `assets/sequence`, `assets/sequence-mobile`, `assets/img` (301 files, 14 MB). `assets/source` (originals and the watermarked video), tests and docs were not uploaded; the originals return 404. Checked live: page, scripts, frames, images and both footer sentences respond; a headless browser shows the sequence in motion mode, the canvas drawing, no errors.
+
+Mistake: the first upload named the Worker `deploy` (from the parent folder). It is public at https://deploy.omwebdev09.workers.dev and was created by this deploy, so it can be deleted. Not deleted yet: needs the user's OK. The other Workers on the account (`maison-restaurant`, `rovain-studios`) were not touched.
+
+Not committed. Repeat the deploy: stage the same public files into a folder named `ord-lisle` and run `cf deploy .` there.
+
+---
+
 ## Entry 18: Step scrolling on PC (Claude Sonnet 5.5), 2026-12-16
 
 The user found dead stretches on PC with a half-blended frame and no text. With a mouse or trackpad, one gesture (or arrow, Page or Space key) now moves to the next rest point: start, house, window, end, then Work (`createStepper` in `script.js`, through Lenis `virtualScroll`/`scrollTo`). Rest points sit on whole frames; scrollbar drags settle on the nearest one. Normal scrolling from Work down. Beat ranges in `index.html` widened so the gaps are gone. Touch is unchanged. Added one test.

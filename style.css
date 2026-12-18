@@ -441,6 +441,30 @@ html[data-seq="motion"] .seq__beat--arrive .seq__link { margin-top: 0; }
   html[data-seq="motion"] .seq__beat--arrive .seq__link { margin-top: var(--s-16); }
 }
 
+/* Skip the film. Motion mode only; right edge, vertically centred, clear of the beat text. */
+.seq__skip { display: none; }
+html[data-seq="motion"] .seq__skip {
+  position: absolute;
+  z-index: 4;
+  right: max(var(--margin), env(safe-area-inset-right, 0px));
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--s-16);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  text-decoration: none;
+  white-space: nowrap;
+}
+html[data-seq="motion"] .seq__skip:hover { color: var(--accent); border-color: var(--accent); }
+html[data-seq="motion"] .seq__skip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 /* Tall screens: a large picture that fades into the ground, with the text over its
    lower part. The headline sits in the sky. */
 @media (orientation: portrait) {
@@ -448,8 +472,12 @@ html[data-seq="motion"] .seq__beat--arrive .seq__link { margin-top: 0; }
   html[data-seq="motion"] .seq__media::after {
     display: block;
     bottom: -1px;
+    /* Top scrim: stops in rem from the header, so it covers both lines of the intro H1
+       (which wraps to two lines on phones) and ends above the roof and the window; the
+       30% floor keeps the long soft fade on tablets. A plain 24% stop ended mid-H1 on
+       short phones (3.8:1 at 320x640). */
     background:
-      linear-gradient(to bottom, rgba(var(--scrim), 0.6) 0, rgba(var(--scrim), 0) 24%),
+      linear-gradient(to bottom, rgba(var(--scrim), 0.62) 0, rgba(var(--scrim), 0.42) calc(var(--header-h) + 5.5rem), rgba(var(--scrim), 0) max(30%, calc(var(--header-h) + 8.5rem))),
       linear-gradient(to top, var(--ground) 0, rgba(var(--scrim), 0.82) 16%, rgba(var(--scrim), 0) 40%);
   }
   html[data-seq="motion"] .seq__beat { top: auto; bottom: 4svh; }
@@ -468,6 +496,13 @@ html[data-seq="motion"] .seq__beat--arrive .seq__link { margin-top: 0; }
   :root { --seq-media-h: 68svh; }
   html[data-seq="motion"] .seq__facts { gap: var(--s-8) var(--s-24); }
   html[data-seq="motion"] .seq__facts dd { font-size: 1rem; }
+}
+/* Wide tall screens (tablets, 5:8 and wider): the beat text wraps into few lines, so at
+   78svh it sat under the faded picture with an empty dark band between them. Here the
+   picture runs to the bottom of the screen and the text sits over its faded lower part.
+   Phones (narrower than 5:8) keep 78svh so the text does not cover the loom. */
+@media (orientation: portrait) and (min-aspect-ratio: 5/8) {
+  :root { --seq-media-h: 100svh; }
 }
 
 /* Wide screens (the complement of the narrow query): the H1 runs on one line in
