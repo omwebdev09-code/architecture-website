@@ -50,7 +50,7 @@ Dark palette A: `--ground #12171B`, `--panel #232B31`, `--secondary #9DA9AE`, `-
 | `assets/sequence-mobile/` | 960×724 centre crop, 5.0 MB | narrow/portrait set |
 | `assets/img/*.webp` | web copies of the PNG stills (house, house-end, kettleness, annat-street; two widths each) | made with FFmpeg from `assets/source/` |
 | `assets/source/` | originals (PNG stills, `house.mp4`). **Never modify.** | |
-| `tests/`, `playwright.config.ts` | Haiku only. `site.spec.ts` (104 tests, sections 5 and 6), `quality.spec.ts` (8: beat contrast 4.5:1 at six viewports, cold network, LCP) and `links.spec.ts` (18: link glide timing and landing, back/forward, wheel, skip button, reduced motion). 130 pass, one worker, Chromium | |
+| `tests/`, `playwright.config.ts` | Haiku only. `site.spec.ts` (104 tests, sections 5 and 6), `quality.spec.ts` (8: beat contrast 4.5:1 at six viewports, cold network, LCP) and `links.spec.ts` (15: link glide timing and landing, back/forward, wheel, reduced motion). 127 pass, one worker, Chromium | |
 
 Libraries from pinned jsDelivr URLs: `lenis@1.3.30` (css + js), `gsap@3.15.1` + ScrollTrigger. No three.js, no importmap, no new dependencies. `node_modules/` holds local reference copies only.
 
@@ -69,7 +69,6 @@ Libraries from pinned jsDelivr URLs: `lenis@1.3.30` (css + js), `gsap@3.15.1` + 
 | `#seq-progress` | thin loading line (`--seq-loaded` 0..1) |
 | `#seq-desc` | sr-only description; the section's `aria-describedby` |
 | `[data-beat]` | the four text beats `intro`, `house`, `window`, `arrive`. `data-show="a b c d"`: fade in over progress a→b, fade out over c→d (`0 0` = visible from the start, `1 1` = stays) |
-| `a.seq__skip[data-skip]` | "Skip to content" link inside `#seq-stage`, `href="#work"`. Right edge, vertically centred, motion mode only (`display:none` in static mode). A normal in-page link, so it glides through `go()` |
 | `.seq__still[data-still]` | stills 2 and 3 (frames 100 and 145), shown only in static mode |
 | `#work`, `#method`, `#practice`, `#contact` | sections, `tabindex="-1"` so header links can move focus |
 | `[data-project]` | the three `<article>`s: `skerrie-house`, `kettleness`, `annat-street` |

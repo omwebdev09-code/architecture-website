@@ -441,30 +441,6 @@ html[data-seq="motion"] .seq__beat--arrive .seq__link { margin-top: 0; }
   html[data-seq="motion"] .seq__beat--arrive .seq__link { margin-top: var(--s-16); }
 }
 
-/* Skip the film. Motion mode only; right edge, vertically centred, clear of the beat text. */
-.seq__skip { display: none; }
-html[data-seq="motion"] .seq__skip {
-  position: absolute;
-  z-index: 4;
-  right: max(var(--margin), env(safe-area-inset-right, 0px));
-  top: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 var(--s-16);
-  font-family: var(--font-body);
-  font-size: var(--fs-small);
-  color: var(--text);
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  text-decoration: none;
-  white-space: nowrap;
-}
-html[data-seq="motion"] .seq__skip:hover { color: var(--accent); border-color: var(--accent); }
-html[data-seq="motion"] .seq__skip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
 /* Tall screens: a large picture that fades into the ground, with the text over its
    lower part. The headline sits in the sky. */
 @media (orientation: portrait) {

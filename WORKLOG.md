@@ -2,6 +2,19 @@
 
 Latest entry first. Every agent appends an entry when it finishes: who, what changed, why, decisions made and rejected, test status.
 
+## Entry 23: Skip-to-content hero button removed (Claude Sonnet 5.5), 2026-12-17
+
+**What changed** (at the user's request: "Just remove the skip to content button, it's fine")
+- `index.html`: the `a.seq__skip[data-skip]` line is gone. `style.css`: the `.seq__skip` block is gone.
+- `tests/links.spec.ts`: skip-button link entry, its hidden-in-static assertion and the skip-button size/text/landing test removed (18 to 15). `tests/site.spec.ts`: Tab-order list back to six names; the normal `.skip-link` stays.
+- `claude.md`: hook row and test row updated. No `seq__skip` or `data-skip` remains anywhere.
+
+**Test status**: full suite 127 passed, 0 failed (104 site + 8 quality + 15 links), one worker, Chromium, 5.3 min.
+
+**Deploy**: staged public files into `ord-lisle` and ran `cf deploy .` (see the result below if recorded). Open items from Entry 22 are unchanged.
+
+---
+
 ## Entry 22: Link scrolling, skip button, deploy (Claude Sonnet 5.5 coordinating; Opus 5.5 script.js; Sonnet 5.5 skip button; Haiku 5.5 tests), 2026-12-17
 
 **What changed**

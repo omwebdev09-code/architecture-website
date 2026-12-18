@@ -16,7 +16,6 @@ const LINKS = [
   { name: 'header Work', sel: `${HEADER}[href="#work"]`, id: 'work' },
   { name: 'header Practice', sel: `${HEADER}[href="#practice"]`, id: 'practice' },
   { name: 'header Contact', sel: `${HEADER}[href="#contact"]`, id: 'contact' },
-  { name: 'skip button', sel: 'a[data-skip]', id: 'work' },
   { name: 'See the three buildings', sel: 'a.seq__link', id: 'work' },
   { name: 'wordmark #top', sel: 'a.wordmark', id: 'top' },
 ];
@@ -268,7 +267,7 @@ test('wheel during a link glide interrupts it', async ({ page }) => {
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' });
 
-  test('Contact jumps in one step; skip button is hidden', async ({ page }) => {
+  test('Contact jumps in one step', async ({ page }) => {
     const contactY = await targetYOf(page, 'contact');
     await startSampler(page);
     await clickLink(page, `${HEADER}[href="#contact"]`);
@@ -276,28 +275,6 @@ test.describe('reduced motion', () => {
     console.log(`[links] reduced motion contact: changes=${a.changes} arrival=${a.arrival.toFixed(3)}s final=${a.finalY} target=${contactY}`);
     expect(a.changes, 'one step').toBeLessThanOrEqual(1);
     expect(Math.abs(a.finalY - contactY)).toBeLessThanOrEqual(2);
-    const display = await page.locator('a[data-skip]').evaluate(el => getComputedStyle(el).display);
-    expect(display).toBe('none');
   });
 });
 
-/* ------------------------------------------------------------------ 6. skip button */
-
-test('skip button is visible, large enough, and lands on Work', async ({ page }) => {
-  await waitMotion(page);
-  await placeAt(page, 'top');
-  const skip = page.locator('a[data-skip]');
-  await expect(skip).toBeVisible();
-  const box = await skip.boundingBox();
-  console.log(`[links] skip button box=${JSON.stringify(box)} text="${(await skip.textContent())?.trim()}"`);
-  expect(box!.width).toBeGreaterThanOrEqual(44);
-  expect(box!.height).toBeGreaterThanOrEqual(44);
-  expect((await skip.textContent())?.trim()).toBe('Skip to content');
-  const workY = await targetYOf(page, 'work');
-  await startSampler(page);
-  await clickLink(page, 'a[data-skip]');
-  const a = analyse(await settleSampler(page));
-  expect(Math.abs(a.finalY - workY)).toBeLessThanOrEqual(2);
-  expect(await hashOf(page)).toBe('#work');
-  expect(await activeIdOf(page)).toBe('work');
-});
