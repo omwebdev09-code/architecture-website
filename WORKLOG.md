@@ -11,7 +11,7 @@ Latest entry first. Every agent appends an entry when it finishes: who, what cha
 
 **Test status**: full suite 127 passed, 0 failed (104 site + 8 quality + 15 links), one worker, Chromium, 5.3 min.
 
-**Deploy**: staged public files into `ord-lisle` and ran `cf deploy .` (see the result below if recorded). Open items from Entry 22 are unchanged.
+**Deploy**: staged public files into `ord-lisle` and ran `cf deploy .` (Worker version 0f64bfa5; 2 changed files uploaded, 299 unchanged). Pushed to GitHub as 3a3882b. Live check by curl: no `data-skip`, `assets/source/house.mp4` is 404, both footer sentences present. Open items from Entry 22 are unchanged.
 
 ---
 
