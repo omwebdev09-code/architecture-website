@@ -16,7 +16,7 @@ Latest entry first. Every agent appends an entry when it finishes: who, what cha
 
 **Test status**: 137 tests, 136 passed. One failure in the full run, `links.spec.ts` "See the three buildings glides from bottom" (mouse glide, not touched by this change); alone it passed 3 of 3 (19 distinct positions, 0.85 s). It is the load-sensitive glide flake from Entry 22. Not tested: real phones (finger feel, thresholds 28 px and 0.35 px/ms are estimates), iOS Safari, a slow drag exactly at the Work top with a real finger.
 
-**Not deployed.** The live site still has the old touch behaviour.
+**Deployed** 2026-12-19 with `cf deploy .` from a staged `ord-lisle` folder (301 files): Worker version 94f38147. `cf` reported "No updated asset files to upload" although `script.js` had changed; the live `script.js` does contain `touchGesture`, so the files were already on the Worker. Cause unknown (possibly another deploy to `ord-lisle`, see the 02:18 Wrangler deploy in the open items). Live check by curl: new script served, `assets/source/house.mp4` 404, no `data-skip`.
 
 ---
 
