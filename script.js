@@ -436,8 +436,10 @@ function libsReady() {
   return typeof window.Lenis === 'function' && window.gsap && window.ScrollTrigger;
 }
 
-/* Mouse and keyboard: one scroll gesture moves to the next resting point (the start, each
-   text beat, the end, then Work), playing the frames in between. Touch scrolls freely.
+/* Mouse, keyboard and touch: one scroll gesture moves to the next resting point (the start, each
+   text beat, the end, then Work), playing the frames in between. On touch the picture follows the
+   finger while it is down; on release one swipe lands on the next point in its direction, a short
+   slow drag falls back to the point it began at. Below Work, touch scrolls freely.
    It only chooses Lenis scroll targets, so Lenis stays the only smoother. */
 function createStepper(st) {
   const DUR = 1.1;        // seconds per step
@@ -448,6 +450,7 @@ function createStepper(st) {
     const p = b <= a ? 0 : d <= c ? 1 : (b + c) / 2;
     return Math.round(p * (CONFIG.count - 1)) / (CONFIG.count - 1); // rest on a whole, sharp frame
   });
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
   let lenis = null, dest = 0, stepAt = -1e9, lastAt = -1e9, lastSize = 0, lastDir = 0, used = false, settleTimer = 0;
 
   const workY = () => Math.round(work.getBoundingClientRect().top + window.scrollY - header.offsetHeight);
@@ -465,13 +468,54 @@ function createStepper(st) {
     stepAt = performance.now();
     lenis.scrollTo(target, { duration, easing: t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(2 - 2 * t, 3) / 2) });
   }
-  function step(dir) {
-    const from = here(), list = stops();
+  function step(dir, origin) {
+    const from = origin === undefined ? here() : origin, list = stops();
     const target = dir > 0 ? list.find(y => y > from + 4) : list.reverse().find(y => y < from - 4);
     if (target !== undefined) go(target);
   }
 
-  function wheel({ deltaY: d, event }) {
+  /* Touch. Lenis (syncTouch) moves the page under the finger; on release we replace its inertia
+     with one step. A swipe is 28 px of travel or a quick flick; anything less returns to the start. */
+  const touch = { on: false, from: 0, y0: 0, t0: 0, y: 0, free: false };
+  const SWIPE_PX = 28, FLICK_PX_PER_MS = 0.35, TOUCH_DUR = 0.7;
+  function touchGesture({ event }) {
+    const t = (event.changedTouches || event.targetTouches || [])[0];
+    if (event.type === 'touchstart') {
+      if (glide.on) cancelGlide();
+      touch.on = !!t;
+      if (!t) return true;
+      touch.from = here(); touch.y0 = touch.y = t.clientY; touch.t0 = performance.now();
+      return true;
+    }
+    if (!touch.on) return true;
+    if (event.type === 'touchmove') { if (t) touch.y = t.clientY; return true; }
+    if (event.type !== 'touchend' && event.type !== 'touchcancel') return true;
+    touch.on = false;
+    if (t) touch.y = t.clientY;
+    const travel = touch.y0 - touch.y;               // > 0: finger moved up, page goes down
+    const speed = Math.abs(travel) / Math.max(1, performance.now() - touch.t0);
+    const dir = Math.sign(travel);
+    const swipe = Math.abs(travel) >= SWIPE_PX || speed >= FLICK_PX_PER_MS;
+    const w = workY();
+    // Started and ended below Work: ordinary scrolling, unless the inertia would carry into the sequence.
+    if (touch.from >= w - 2 || here() >= w - 2) {
+      const carry = dir < 0 ? -Math.pow(Math.abs(lenis.velocity), 1.5) : 0;
+      if (touch.from < w - 2 || lenis.targetScroll + carry >= w - 2) return true;
+      // Dragged or flung up from the page into the sequence: land on a point, never between.
+      if (swipe) step(-1, lenis.targetScroll); else go(w, 0.35);
+      return false;
+    }
+    if (swipe && dir) step(dir, touch.from);
+    else {
+      const near = stops().reduce((a, b) => (Math.abs(b - touch.from) < Math.abs(a - touch.from) ? b : a));
+      go(near, 0.45);
+    }
+    return false;                                     // swallow Lenis's touch inertia
+  }
+
+  function wheel(data) {
+    const { deltaY: d, event } = data;
+    if (event.type.indexOf('touch') === 0) return touchGesture(data);
     if (event.type !== 'wheel' || event.ctrlKey || !d) return true;
     // A wheel during a link glide stops the glide; the wheel then counts as a new gesture.
     if (glide.on) { cancelGlide(); lastAt = -1e9; }
@@ -505,6 +549,7 @@ function createStepper(st) {
   /* Scrollbar drags and other native scrolls: once they pause, settle on the nearest point. */
   function settle() {
     clearTimeout(settleTimer);
+    if (!fine && lenis.isScrolling === 'native' && !glide.on) return;
     if (lenis.isScrolling === 'native' && !glide.on) settleTimer = setTimeout(() => {
       const y = window.scrollY;
       if (y > workY() - 2) return;
@@ -536,7 +581,7 @@ function startMotion() {
 
   // Progress is measured by this trigger (CSS sticky does the pinning).
   const st = ScrollTrigger.create({ trigger: section, start: 'top top', end: 'bottom bottom' });
-  const stepper = matchMedia('(hover: hover) and (pointer: fine)').matches ? createStepper(st) : null;
+  const stepper = createStepper(st);
 
   // Touch screens: Lenis also smooths the finger and damps flicks. Still the only smoother.
   const lenis = new Lenis({
@@ -544,9 +589,9 @@ function startMotion() {
     syncTouch: matchMedia('(pointer: coarse)').matches,
     syncTouchLerp: 0.1,
     touchInertiaExponent: 1.5,
-    virtualScroll: data => (stepper ? stepper.wheel(data) : true),
+    virtualScroll: data => stepper.wheel(data),
   });
-  if (stepper) stepper.start(lenis);
+  stepper.start(lenis);
   lenis.on('scroll', ScrollTrigger.update);
 
   const player = new SequencePlayer(section, canvas);
@@ -605,7 +650,7 @@ function stopMotion() {
   motion.headerSt.kill();
   delete header.dataset.over; // static CSS keeps the header solid
   motion.player.destroy();
-  if (motion.stepper) motion.stepper.stop();
+  motion.stepper.stop();
   motion.lenis.destroy();
   section.querySelectorAll('[data-beat]').forEach(el => gsap.set(el, { clearProps: 'opacity,transform' }));
   Object.assign(motion, { on: false, lenis: null, st: null, headerSt: null, tl: null, player: null, tick: null });

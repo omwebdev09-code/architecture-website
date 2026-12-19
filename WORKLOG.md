@@ -2,6 +2,24 @@
 
 Latest entry first. Every agent appends an entry when it finishes: who, what changed, why, decisions made and rejected, test status.
 
+## Entry 24: Snappy step scrolling on phones (Claude Sonnet 5.5 code; Haiku 5.5 tests), 2026-12-19
+
+**What changed**
+- `script.js`: `createStepper` is now built for every device and gained `touchGesture`. On touch (Lenis `syncTouch` still moves the picture under the finger) the release replaces Lenis's inertia with one step: a swipe of 28 px or a flick over 0.35 px/ms goes to the next rest point in its direction (0.7 s, same `step` as the mouse), a smaller slower drag returns to the point it began at (0.45 s). Below Work scrolling is free, except that a drag or fling that would end inside the sequence is landed on the last beat point (a small drag goes back to Work top). `settle()` (nearest-point settling of native scrolls) stays fine-pointer only. `startMotion` and `stopMotion` no longer null-check the stepper.
+- `tests/touch.spec.ts` (new, Haiku): 10 tests at 390x844 with real CDP touch events: one point per swipe down and up, slow short drag returns, fast flick counts, Work-top swipes, fling from Method never parks inside the sequence, free scroll below Work, header taps, page follows the finger.
+- `claude.md`: step-scrolling contract and test row.
+
+**Decisions**
+- Follow the finger, then snap on release (rejected: swallowing touchmove like the wheel, which makes the picture feel unresponsive under a finger). Steps count from where the touch began, so one swipe is always exactly one point.
+- Found by me after Haiku's note 4: a slow drag up from Work top (no inertia) was left parked between points; fixed (swipe lands on the last beat point, tiny drag returns to Work top).
+- Flick test uses synthetic in-page TouchEvents (CDP is too slow for a 40 ms flick).
+
+**Test status**: 137 tests, 136 passed. One failure in the full run, `links.spec.ts` "See the three buildings glides from bottom" (mouse glide, not touched by this change); alone it passed 3 of 3 (19 distinct positions, 0.85 s). It is the load-sensitive glide flake from Entry 22. Not tested: real phones (finger feel, thresholds 28 px and 0.35 px/ms are estimates), iOS Safari, a slow drag exactly at the Work top with a real finger.
+
+**Not deployed.** The live site still has the old touch behaviour.
+
+---
+
 ## Entry 23: Skip-to-content hero button removed (Claude Sonnet 5.5), 2026-12-17
 
 **What changed** (at the user's request: "Just remove the skip to content button, it's fine")
