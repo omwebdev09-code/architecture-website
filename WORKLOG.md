@@ -13,7 +13,9 @@ Latest entry first. Every agent appends an entry when it finishes: who, what cha
 
 **Decisions**: hidden state keyed on `data-seq` instead of an attribute added later (the first version flashed visible and faded out on load, found by Haiku). Rejected: a time-based picture reveal (scrub ties it to the scroll and Lenis), a pinned or horizontal Work track (CLAUDE.md forbids a second pin).
 
-**Test status**: see the deploy note below. Not tested: real phones, how the parallax feels at real scroll speeds.
+**Test status**: full run 156 of 159 passed (159 = 137 + 22 new). The 3 failures (two `site.spec.ts` motion tests at 1280x720, one `touch.spec.ts` test) were connection refusals, a failed frame fetch and a boot timeout during a run that spanned a machine sleep (2.6 h) while stale Playwright runs from the test agent were still alive. Re-run alone: `site.spec.ts:124` 6 of 6, `site.spec.ts:144`, `touch.spec.ts:201` and all of `work-motion.spec.ts` passed except 2 work-motion tests that failed once in that batch and then passed 2 of 2 alone. No full green run on the final code in one go: flaky under load, not proven otherwise. Not tested: real phones, how the parallax feels at real scroll speeds.
+
+**Pushed and deployed** at the user's instruction: GitHub `main` 93832b6, Worker `ord-lisle` version 730ac00f. Live check by curl: new script and CSS served, concept sentence present, `assets/source/house.mp4` 404.
 
 ---
 
