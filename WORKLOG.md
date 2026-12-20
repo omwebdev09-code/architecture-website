@@ -2,6 +2,18 @@
 
 Latest entry first. Every agent appends an entry when it finishes: who, what changed, why, decisions made and rejected, test status.
 
+## Entry 28: CLAUDE.md compressed to 1,420 characters (Claude Sonnet 5.5), 2026-12-20
+
+**What changed** (user request: under 1,500 characters, save tokens every session)
+- `claude.md` (CLAUDE.md): rewritten to stack, dev/test/deploy commands, key paths and the never-do list, plus a permanent rule: stay under 1,500 characters, never add status, logs or sections, move old detail out when editing. It no longer tells agents to read WORKLOG.md at startup (write-only).
+- `docs/CONTRACTS.md` (new): the whole old CLAUDE.md, verbatim (fiction rule, copy facts, look, files, DOM hooks, player/scroll/touch/Work-animation contract, how to run, open questions). Read it before touching `script.js`, layout or copy. Not uploaded to the site.
+- `~/.claude/CLAUDE.md` (global): added the same 1,500-character rule.
+- No site file changed; no deploy needed.
+
+**Decision**: kept the "never" guardrails and commands in the short file, moved everything descriptive out; rejected deleting the old text (it stays in `docs/` and git).
+
+---
+
 ## Entry 27: Test server flake fixed (Claude Sonnet 5.5), 2026-12-20
 
 **Cause found**: the intermittent `net::ERR_CONNECTION_REFUSED` failures (a failed frame fetch, a boot timeout, a console error in `links.spec.ts` "wheel during a link glide", `touch.spec.ts` g) came from the test server, not the site. `python -m http.server` listens with a backlog of 5; Chromium opens many connections at once while the 145 frames load and the overflow is refused. A 12-load script reproduced one refused frame in 12 loads on the stock server and 0 in 12 on the new one.
