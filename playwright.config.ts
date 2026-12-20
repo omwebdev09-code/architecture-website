@@ -26,7 +26,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `python -m http.server ${PORT}`,
+    command: `python tests/serve.py ${PORT}`,
     url: BASE,
     reuseExistingServer: true,
     cwd: __dirname,

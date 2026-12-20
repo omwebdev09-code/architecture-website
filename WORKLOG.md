@@ -2,6 +2,22 @@
 
 Latest entry first. Every agent appends an entry when it finishes: who, what changed, why, decisions made and rejected, test status.
 
+## Entry 27: Test server flake fixed (Claude Sonnet 5.5), 2026-12-20
+
+**Cause found**: the intermittent `net::ERR_CONNECTION_REFUSED` failures (a failed frame fetch, a boot timeout, a console error in `links.spec.ts` "wheel during a link glide", `touch.spec.ts` g) came from the test server, not the site. `python -m http.server` listens with a backlog of 5; Chromium opens many connections at once while the 145 frames load and the overflow is refused. A 12-load script reproduced one refused frame in 12 loads on the stock server and 0 in 12 on the new one.
+
+**What changed**
+- `tests/serve.py` (new): `ThreadingHTTPServer` with `request_queue_size = 256`, serves the project folder.
+- `playwright.config.ts`: `webServer.command` is `python tests/serve.py 4173`.
+- `claude.md` section 7: why, and to stop stale servers on 4173 (the suite reuses one if present).
+- No site file changed.
+
+**Test status**: full suite 159 of 159 passed in one run (10.2 min, one worker, Chromium) on the new server, the first clean run since the Work animation. Before the fix, the same code failed 1 to 3 tests per run on connection refusals.
+
+**Pushed and deployed** at the user's instruction. No site file changed, so the Worker content is the same as Entry 26; see the deploy line below if the version changed.
+
+---
+
 ## Entry 26: Scroll animation for the three buildings (Claude Sonnet 5.5 code; Haiku 5.5 tests), 2026-12-20
 
 **What changed**

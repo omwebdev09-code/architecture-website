@@ -93,7 +93,7 @@ Layout of the beats: on wide landscape the intro is a full-height flex column (H
 
 ## 7. How to run
 
-- Serve: `python -m http.server 4173` in the project folder (or the `site` entry in `.claude/launch.json`), open http://localhost:4173.
+- Serve: `python -m http.server 4173` in the project folder (or the `site` entry in `.claude/launch.json`), open http://localhost:4173. Playwright starts `python tests/serve.py 4173` instead: the stock server has a 5-connection backlog and refuses some of Chromium's parallel frame requests (net::ERR_CONNECTION_REFUSED), which looked like random test flakes (WORKLOG 27). If a stale server is already on 4173 the suite reuses it, so stop stale ones first.
 - Measure in a visible Browser pane only: a hidden pane throttles rAF to 30 fps with 400+ ms stalls.
 
 ## 8. Open questions
