@@ -313,7 +313,7 @@ for (const vp of VIEWPORTS) {
       await waitReady(page);
       const check = () => page.evaluate(() => {
         const offenders = [...document.querySelectorAll<HTMLElement>('body *')]
-          .filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1 && !el.closest('.sr-only, .skip-link, .seq__canvas'); })
+          .filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1 && !el.closest('.sr-only, .skip-link, .seq__canvas, .project__image'); })
           .map(el => el.tagName + '#' + el.id + '.' + el.className);
         return { scrollW: document.documentElement.scrollWidth, inner: innerWidth, offenders: offenders.slice(0, 5) };
       });

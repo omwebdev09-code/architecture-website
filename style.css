@@ -517,7 +517,8 @@ html[data-seq="motion"] .seq__beat--arrive .seq__link { margin-top: 0; }
 
 /* -------------------------------------------------------------------------
    8. WORK. Each project: the picture across the full measure, then name and
-   text on the left, facts on the right. No captions, no entrance effects.
+   text on the left, facts on the right. No captions. In motion mode only, script.js
+   scrubs each picture in (clip-path curtain, slow parallax) and reveals the text once.
    ------------------------------------------------------------------------- */
 .work { padding-block: clamp(var(--s-72), 11vw, var(--s-160)) 0; }
 .work .h2 { margin-bottom: clamp(var(--s-32), 5vw, var(--s-72)); }
@@ -527,6 +528,17 @@ html[data-seq="motion"] .seq__beat--arrive .seq__link { margin-top: 0; }
   padding: 0 max(var(--margin), env(safe-area-inset-right, 0px)) clamp(var(--s-72), 11vw, var(--s-160)) max(var(--margin), env(safe-area-inset-left, 0px));
 }
 .project__image img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--panel); }
+/* Motion mode only. The hidden state is keyed on html[data-seq="motion"] (set before first paint),
+   not on an attribute script.js adds later, so the text never flashes visible and fades out.
+   script.js adds .is-in once the text is on screen. Transitions (not keyframes) so a fast scroll
+   back and forth cannot restart them. */
+html[data-seq="motion"] .project__image { overflow: hidden; }
+html[data-seq="motion"] .project :is(.project__intro > *, .project__data > div) {
+  transition: opacity 500ms var(--ease-out), transform 500ms var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 45ms);
+}
+html[data-seq="motion"] .project:not(.is-in) :is(.project__intro > *, .project__data > div) { opacity: 0; transform: translateY(14px); }
+html[data-seq="motion"] .project.is-in :is(.project__intro > *, .project__data > div) { opacity: 1; transform: none; }
 .project__text {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -2,6 +2,21 @@
 
 Latest entry first. Every agent appends an entry when it finishes: who, what changed, why, decisions made and rejected, test status.
 
+## Entry 26: Scroll animation for the three buildings (Claude Sonnet 5.5 code; Haiku 5.5 tests), 2026-12-20
+
+**What changed**
+- `script.js`: `workCtx` (a `gsap.context`) in `startMotion`, reverted in `stopMotion`. Per project: a scrubbed `clip-path` curtain on the picture frame (`inset(0 0 14% 0)` to `inset(0)`, figure top 92% to 50% of the viewport), a scrubbed parallax on the `<img>` (`yPercent` -4 to 4, constant `scale(1.1)`), and a one-time reveal of the text parts (class `.is-in` on the article via a ScrollTrigger with `end: 'max'`, so a reload far down the page still reveals). Lenis stays the only smoother; no new pin; nothing runs in static or reduced-motion mode.
+- `style.css` section 8: frame `overflow:hidden` in motion mode; text hidden from first paint by CSS keyed on `html[data-seq="motion"]`; 500 ms `--ease-out` transition with 45 ms stagger (`--i`, set by script.js). Transitions, not keyframes, so fast scrolling back and forth retargets instead of restarting.
+- `tests/work-motion.spec.ts` (new, Haiku): 22 tests (initial hidden state, per-article reveal, stagger, curtain values and reversal, parallax, picture always covers its frame, reload at the bottom, static and reduced motion, 390x844 touch, no JS). 22 of 22 passed standalone.
+- `tests/site.spec.ts`: the horizontal-overflow check ignores `.project__image` descendants (the scaled parallax picture is clipped by its overflow:hidden frame; `scrollWidth` is still asserted).
+- `claude.md`: Work animation contract and test row.
+
+**Decisions**: hidden state keyed on `data-seq` instead of an attribute added later (the first version flashed visible and faded out on load, found by Haiku). Rejected: a time-based picture reveal (scrub ties it to the scroll and Lenis), a pinned or horizontal Work track (CLAUDE.md forbids a second pin).
+
+**Test status**: see the deploy note below. Not tested: real phones, how the parallax feels at real scroll speeds.
+
+---
+
 ## Entry 25: Concept notice and unbelievable contact address (Claude Sonnet 5.5), 2026-12-19
 
 **What changed** (user asked: state at the bottom that everything is concept and created by Rovain to showcase web design; make emails and phone numbers as unbelievable as possible)

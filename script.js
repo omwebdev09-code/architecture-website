@@ -621,6 +621,35 @@ function startMotion() {
   });
   tl.set({}, {}, 1); // pin the timeline length to exactly 1
 
+  /* Work: each picture is scrubbed in by the scroll (a clip-path curtain that opens 14% from the
+     bottom, and a slow parallax inside the frame), then its text is revealed once by a CSS
+     transition. Transform, opacity and clip-path only. Reverted in stopMotion. */
+  const workCtx = gsap.context(() => {
+    document.querySelectorAll('[data-project]').forEach(article => {
+      const fig = article.querySelector('.project__image');
+      const img = fig && fig.querySelector('img');
+      if (fig && img) {
+        gsap.fromTo(fig, { clipPath: 'inset(0% 0% 14% 0%)' }, {
+          clipPath: 'inset(0% 0% 0% 0%)', ease: 'none',
+          scrollTrigger: { trigger: fig, start: 'top 92%', end: 'top 50%', scrub: true },
+        });
+        gsap.fromTo(img, { yPercent: -4, scale: 1.1 }, {
+          yPercent: 4, scale: 1.1, ease: 'none',
+          scrollTrigger: { trigger: fig, start: 'top bottom', end: 'bottom top', scrub: true },
+        });
+      }
+      const parts = article.querySelectorAll('.project__intro > *, .project__data > div');
+      parts.forEach((el, i) => { el.setAttribute('data-reveal', ''); el.style.setProperty('--i', i); });
+      ScrollTrigger.create({
+        trigger: article.querySelector('.project__text'),
+        start: 'top 88%',
+        end: 'max',           // stays active below, so a reload far down still reveals the text
+        once: true,
+        onEnter: () => article.classList.add('is-in'),
+      });
+    });
+  });
+
   const tick = time => {
     lenis.raf(time * 1000);         // Lenis first: scrolls, fires 'scroll' -> ScrollTrigger.update
     player.update(st.progress);     // then the canvas, from the same frame's progress
@@ -632,7 +661,7 @@ function startMotion() {
   const onMobileChange = () => player.setSet(mobileMq.matches ? CONFIG.sets.mobile : CONFIG.sets.desktop);
   mobileMq.addEventListener('change', onMobileChange);
 
-  Object.assign(motion, { on: true, stepper, lenis, st, headerSt, tl, player, tick, mobileMq, onMobileChange });
+  Object.assign(motion, { on: true, stepper, lenis, st, headerSt, tl, workCtx, player, tick, mobileMq, onMobileChange });
   window.__seq = { player, lenis, st, config: CONFIG };
 
   // Fonts change the height of everything below the sequence.
@@ -648,12 +677,17 @@ function stopMotion() {
   motion.tl.kill();
   motion.st.kill();
   motion.headerSt.kill();
+  motion.workCtx.revert();
+  document.querySelectorAll('[data-project]').forEach(a => {
+    a.classList.remove('is-in');
+    a.querySelectorAll('[data-reveal]').forEach(el => { el.removeAttribute('data-reveal'); el.style.removeProperty('--i'); });
+  });
   delete header.dataset.over; // static CSS keeps the header solid
   motion.player.destroy();
   motion.stepper.stop();
   motion.lenis.destroy();
   section.querySelectorAll('[data-beat]').forEach(el => gsap.set(el, { clearProps: 'opacity,transform' }));
-  Object.assign(motion, { on: false, lenis: null, st: null, headerSt: null, tl: null, player: null, tick: null });
+  Object.assign(motion, { on: false, lenis: null, st: null, headerSt: null, tl: null, workCtx: null, player: null, tick: null });
   root.dataset.seq = 'static';
   window.__seq = null;
 }
