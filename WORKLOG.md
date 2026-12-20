@@ -1,6 +1,14 @@
 # WORKLOG
 
-Latest entry first. Every agent appends an entry when it finishes: who, what changed, why, decisions made and rejected, test status.
+Full archive, newest entry on top, never delete history. New entries: `## YYYY-MM-DD — Title` then Status/Live, Changed, Files, Next (max 6 lines). Keep live state and next steps in the first 30 lines. Read only the top 30 lines. Entries below this line from before 2026-12-20 are in the older long format.
+
+## 2026-12-20 — Current state and worklog format
+- Status/Live: https://ord-lisle.omwebdev09.workers.dev (Worker `ord-lisle`, version 96c9a38c); GitHub `main` 7865b99; 159 of 159 tests pass; only `HANDOFF.md` (stale) is untracked.
+- Changed: worklog rules set (short entries, status in the first 30 lines); the site has touch step scrolling, the Work scroll animation and the concept footer.
+- Files: WORKLOG.md, claude.md
+- Next: ask before acting on these: delete stray Worker `deploy`; find who deployed to `ord-lisle` at 02:18 on 2026-12-18; check glides in Edge and on real phones (swipe thresholds, animation feel); watermark and Kling terms; drop or refresh HANDOFF.md.
+
+---
 
 ## Entry 28: CLAUDE.md compressed to 1,420 characters (Claude Sonnet 5.5), 2026-12-20
 
