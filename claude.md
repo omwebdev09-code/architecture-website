@@ -16,7 +16,8 @@ A one-page static website for a fictional architecture practice: a scroll-driven
 
 - Firm: **Ord & Lisle, Architects**. Nine people. Leith, Edinburgh. Founded 2014 by Tamsin Ord and Benedikt Lisle.
 - Position: **"Architecture for a low sun."** At 56°N the December noon sun is about 10.6° up.
-- Email `studio@ord-lisle.example` (reserved domain). Address: "Leith, Edinburgh" only.
+- Email `not-a-real-address@ord-lisle.example` (reserved domain, deliberately unbelievable). No phone number. Address: "Leith, Edinburgh" only.
+- The footer's last paragraph says the site is a concept, everything on it is invented, and it was created by Rovain to showcase web design. Never remove it (user request, 2026-12-19).
 
 ### Facts used in copy (keep consistent; computed, not guessed)
 

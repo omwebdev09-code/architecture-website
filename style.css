@@ -620,7 +620,7 @@ html[data-seq="motion"] .seq__beat--arrive .seq__link { margin-top: 0; }
   padding-top: var(--s-24);
   border-top: 1px solid var(--rule);
 }
-.contact__email { display: inline-flex; align-items: center; min-height: 44px; font-size: 1.25rem; text-decoration-color: var(--accent); }
+.contact__email { overflow-wrap: anywhere; display: inline-flex; align-items: center; min-height: 44px; font-size: 1.25rem; text-decoration-color: var(--accent); }
 .contact address, .contact__reply { color: var(--secondary); }
 @media (min-width: 64rem) {
   .contact__details { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; }
@@ -639,7 +639,7 @@ html[data-seq="motion"] .seq__beat--arrive .seq__link { margin-top: 0; }
 @media (min-width: 64rem) {
   .site-footer .wrap { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--s-24); }
   .site-footer__fiction { grid-column: 1 / 7; }
-  .site-footer__credits { grid-column: 8 / -1; grid-row: 1 / span 2; justify-self: end; }
+  .site-footer__credits { grid-column: 8 / -1; grid-row: 1 / span 3; justify-self: end; }
 }
 
 

@@ -2,6 +2,21 @@
 
 Latest entry first. Every agent appends an entry when it finishes: who, what changed, why, decisions made and rejected, test status.
 
+## Entry 25: Concept notice and unbelievable contact address (Claude Sonnet 5.5), 2026-12-19
+
+**What changed** (user asked: state at the bottom that everything is concept and created by Rovain to showcase web design; make emails and phone numbers as unbelievable as possible)
+- `index.html`: new last footer paragraph "This site is a concept. Everything on it, including the contact address above, is invented, and none of it can be used to reach anyone. It was created by Rovain to showcase web design." The contact email is now `not-a-real-address@ord-lisle.example` (reserved `.example` domain, cannot be delivered). The two existing footer sentences are untouched.
+- `style.css`: `.contact__email` may wrap (`overflow-wrap: anywhere`) because the address is longer; the wide footer credits block spans three rows.
+- `claude.md`: contact rule and the new footer rule.
+
+**Decisions**: no phone number exists on the page, so none was added (rejected: inventing one just to mark it fake). The address keeps its `mailto:` link so the contact test still passes.
+
+**Test status**: `site.spec.ts` 104 of 104 (includes no-overflow at 320 px and tap targets). Other specs not re-run: this change does not touch scripts or the sequence.
+
+**Pushed and deployed** at the user's instruction without further confirmation (see below for the Worker version).
+
+---
+
 ## Entry 24: Snappy step scrolling on phones (Claude Sonnet 5.5 code; Haiku 5.5 tests), 2026-12-19
 
 **What changed**
