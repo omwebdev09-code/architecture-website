@@ -13,7 +13,7 @@ Latest entry first. Every agent appends an entry when it finishes: who, what cha
 
 **Test status**: `site.spec.ts` 104 of 104 (includes no-overflow at 320 px and tap targets). Other specs not re-run: this change does not touch scripts or the sequence.
 
-**Pushed and deployed** at the user's instruction without further confirmation (see below for the Worker version).
+**Pushed and deployed** at the user's instruction without further confirmation: GitHub `main` 09de395, Worker `ord-lisle` version 90b064b4. Live check by curl: concept sentence and new address present, old `studio@` address and `data-skip` absent, both earlier footer sentences present, `assets/source/house.mp4` 404.
 
 ---
 
